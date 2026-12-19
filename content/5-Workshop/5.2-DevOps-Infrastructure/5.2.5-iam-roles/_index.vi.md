@@ -104,7 +104,7 @@ Role name: speakapp-lambda-api-role. Kiểm tra rồi nhấn Create role.
 
 #### 5.2.5.2. Role cho Lambda Worker
 
-**Mục đích:** Lambda Worker cần quyền nhận và xóa message SQS, gọi Bedrock (Nova 2 Lite) để phân tích lỗi và ghi kết quả vào DynamoDB.
+**Mục đích:** Lambda Worker cần quyền nhận và xóa message SQS, gọi Bedrock (Nova 2.5 Sonic) để phân tích lỗi và ghi kết quả vào DynamoDB.
 
 ##### Bước 1: Chọn trusted entity
 

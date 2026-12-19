@@ -37,4 +37,4 @@ Quy ước: các số (1), (2), (3)… trong phần hướng dẫn trùng với 
 7. [CloudWatch Alarm gửi qua SNS](5.2.7-cloudwatch-alarm/)
 8. [AWS WAF](5.2.8-waf/)
 9. [Triển khai giao diện web (Deploy)](5.2.9-deploy/)
-10. [Tổng kết và hướng cải thiện](5.2.10-summary/)
+10. [Tổng kết](5.2.10-summary/)

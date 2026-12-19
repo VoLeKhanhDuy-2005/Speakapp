@@ -132,7 +132,7 @@ Nhấn Publish message, sau đó kiểm tra hộp thư.
 
 #### 5.2.2.4. Tạo ngân sách chi phí
 
-**Mục đích:** Hai model Bedrock được tính tiền theo mức sử dụng nên cần đặt ngân sách để kiểm soát chi phí. Ngân sách 80 USD/tháng sẽ gửi email khi chi phí thực tế đạt 85% hoặc 100%, hoặc khi chi phí dự báo đạt 100%.
+**Mục đích:** Model Bedrock (Nova 2.5 Sonic) được tính tiền theo mức sử dụng nên cần đặt ngân sách để kiểm soát chi phí. Ngân sách 80 USD/tháng sẽ gửi email khi chi phí thực tế đạt 85% hoặc 100%, hoặc khi chi phí dự báo đạt 100%.
 
 ##### Bước 1: Mở AWS Budgets
 
