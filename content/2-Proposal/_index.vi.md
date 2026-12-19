@@ -88,6 +88,23 @@ AI SpeakApp kết hợp hội thoại thời gian thực với phân tích trans
 | Lưu trữ dữ liệu      | Amazon DynamoDB và Amazon S3 (Web UI tĩnh và Audio riêng tư)                                                         |
 | Giám sát và chi phí  | CloudWatch, SNS, AWS Budgets; ước tính 76,50 USD/tháng cho 100 MAU                                                   |
 
+#### 1.5 Kế hoạch và Timeline thực hiện
+
+**Phân chia vai trò trong nhóm**
+
+Dự án được thực hiện trong 3 tuần (Tuần 8 – Tuần 10, từ 23/11/2026 đến 11/12/2026), chia thành hai nhóm phối hợp song song:
+
+- **Nhóm Thiết kế:** phụ trách phân tích bài toán, thiết kế kiến trúc 6 lớp và luồng xử lý 13 bước, cấu trúc bảng DynamoDB/S3, thiết kế bảo mật nhiều lớp, xây dựng giả định lưu lượng 100 MAU, ước tính chi phí trên AWS Pricing Calculator, soạn kịch bản kiểm thử giao diện người dùng và biên soạn tài liệu Proposal.
+- **Nhóm Triển khai:** phụ trách tiếp nhận thông số kỹ thuật từ nhóm Thiết kế, dựng hạ tầng và cấu hình các dịch vụ AWS (CloudFront, WAF, Cognito, API Gateway, Lambda API/Worker, IAM/STS, Bedrock Nova 2.5 Sonic, SQS/DLQ, DynamoDB, S3, CloudWatch/SNS/Budgets), tinh chỉnh ứng dụng theo phản hồi kiểm thử và phối hợp hoàn thiện tài liệu Workshop.
+
+**Bảng 1.2. Kế hoạch và tiến độ thực hiện dự án (Tuần 8 – Tuần 10)**
+
+| Giai đoạn | Thời gian | Mục tiêu chính | Công việc trọng tâm | Đầu ra |
+| --- | --- | --- | --- | --- |
+| **Tuần 8:** Khởi động & Nghiên cứu kỹ thuật | 23/11/2026 – 27/11/2026 | Chốt đề tài, phạm vi và nắm vững giới hạn dịch vụ AWS cốt lõi | - Họp nhóm chốt bài toán AI SpeakApp, phạm vi ngoài workshop và phân chia 2 nhóm.<br>- Nghiên cứu Amazon Bedrock Nova 2.5 Sonic (`InvokeModelWithBidirectionalStream`, route In-Region `ap-northeast-1`, quota 20 phiên đồng thời).<br>- Tìm hiểu Voice Broker qua AWS STS (session policy hẹp, session tag `userId`) và upload Audio qua S3 Presigned URL.<br>- Phân tích Cognito Authorizer, SQS + DLQ, giới hạn concurrency Lambda Worker và conditional write/TTL trên DynamoDB. | - Tài liệu chốt phạm vi bài toán.<br>- Khung kiến trúc 6 lớp và bảng tổng hợp ràng buộc kỹ thuật. |
+| **Tuần 9:** Thiết kế chi tiết, Ước tính chi phí & Dựng hạ tầng | 30/11/2026 – 04/12/2026 | Hoàn thiện thiết kế bàn giao, dự toán chi phí và triển khai hạ tầng AWS | - Chốt luồng request End-to-End 13 bước, cấu trúc 4 bảng DynamoDB (`Topics`, `Transcripts`, `Mistakes`, `VoiceSessions`) và 2 bucket S3 tách biệt.<br>- Chi tiết hóa bảo mật nhiều lớp (CloudFront OAC, 2 Web ACL của WAF, Least Privilege) và bàn giao cho nhóm Triển khai dựng hạ tầng trên AWS.<br>- Xây dựng bảng giả định lưu lượng 100 MAU và ước tính chi phí trên AWS Pricing Calculator (76,50 USD/tháng, quy đổi token qua Nova Lite).<br>- Soạn kịch bản kiểm thử giao diện người dùng và hỗ trợ nhóm Triển khai xử lý vướng mắc. | - Bản thiết kế chi tiết & cấu trúc dữ liệu.<br>- Bảng ước tính chi phí trên AWS Pricing Calculator.<br>- Bộ kịch bản kiểm thử giao diện web & hạ tầng AWS cơ bản. |
+| **Tuần 10:** Kiểm thử thực tế & Hoàn thiện báo cáo | 07/12/2026 – 11/12/2026 | Nghiệm thu trải nghiệm người dùng, tinh chỉnh hệ thống và hoàn tất tài liệu | - Đóng vai người dùng thật kiểm thử luồng chính (đăng nhập Cognito, cấp quyền micro HTTPS, hội thoại giọng nói hai chiều) và các kịch bản biên (`maxSeconds`, mở trùng phiên, lưu audio, xem lịch sử lỗi).<br>- Phản hồi để nhóm Triển khai tinh chỉnh giao diện và thông báo trạng thái.<br>- Biên soạn các phần Bảo mật, Tối ưu chi phí, Đánh giá AWS Well-Architected Framework, Hướng phát triển và Kết luận.<br>- Rà soát chéo toàn bộ Proposal, Workshop Overview và đồng bộ song ngữ Việt – Anh. | - Hệ thống AI SpeakApp hoạt động end-to-end đã qua kiểm thử.<br>- Bộ tài liệu Proposal & Workshop hoàn chỉnh (song ngữ Việt – Anh). |
+
 ### PHẦN 2. PHÂN TÍCH BÀI TOÁN VÀ GIẢI PHÁP ĐỀ XUẤT
 
 #### 2.1 Phát biểu bài toán
@@ -291,6 +308,27 @@ Script deploy.ps1 tự động hóa các thao tác: kiểm tra danh tính AWS đ
 
 ![Quy trình triển khai AI SpeakApp](/images/2-Proposal/quy-trinh-trien-khai-vi.png)
 
+#### 4.3 Kiểm thử hệ thống
+
+Hoạt động kiểm thử được thực hiện theo hướng End-to-End từ góc độ người dùng thật trên giao diện web (truy cập qua HTTPS), kết hợp đối chiếu trạng thái dữ liệu và log trên các dịch vụ AWS phía sau (Cognito, API Gateway, Lambda, DynamoDB, SQS/DLQ, S3 và CloudWatch).
+
+**Bảng 4.2. Kịch bản và kết quả kiểm thử hệ thống AI SpeakApp**
+
+| Mã TC | Hạng mục kiểm thử | Kịch bản thực hiện | Kết quả kỳ vọng | Trạng thái |
+| --- | --- | --- | --- | --- |
+| **TC01** | Truy cập HTTPS & Xác thực Cognito | Truy cập ứng dụng qua CloudFront HTTPS; thực hiện đăng ký, đăng nhập Cognito để nhận JWT; thử gọi `/api/*` khi không có hoặc dùng token không hợp lệ. | Đăng nhập thành công và nhận JWT hợp lệ; request không có token hoặc token sai bị API Gateway (Cognito Authorizer) từ chối (`401 Unauthorized`). | Đạt |
+| **TC02** | Tải chủ đề & Cấp quyền micro | Sau khi đăng nhập, mở màn hình chọn chủ đề và bấm bắt đầu luyện nói trên trình duyệt. | Danh sách chủ đề tải đầy đủ từ bảng `Topics` trong DynamoDB; trình duyệt hiển thị hộp thoại cấp quyền micro bình thường nhờ kết nối HTTPS. | Đạt |
+| **TC03** | Hội thoại giọng nói hai chiều với Nova 2.5 Sonic | Chọn chủ đề nhập vai, nói chuyện trực tiếp với AI; thử cả trường hợp nói đúng lẫn cố ý mắc lỗi ngữ pháp/từ vựng. | Voice Broker cấp credentials STS tạm thời, `sessionId` và `maxSeconds`; trình duyệt stream hai chiều mượt với Nova 2.5 Sonic; AI phản ứng tự nhiên theo đúng câu vừa nghe (kể cả câu nói sai) và duy trì mạch hội thoại. | Đạt |
+| **TC04** | Kiểm soát thời lượng `maxSeconds` & Heartbeat | Duy trì phiên thoại đến gần mốc `maxSeconds` và theo dõi các request heartbeat định kỳ mỗi 30 giây. | Frontend gửi heartbeat đều đặn để backend cộng dồn `secondsUsed` trong `VoiceSessions`; khi hết `maxSeconds`, frontend tự động đóng stream. | Đạt |
+| **TC05** | Giới hạn 1 phiên/người dùng | Giữ phiên thoại đang hoạt động ở tab thứ nhất, mở thêm tab thứ hai cùng tài khoản và gửi yêu cầu mở phiên mới (`POST /api/voice-sessions`). | Conditional write trong DynamoDB chặn tạo phiên trùng; API trả về mã lỗi `429` và giao diện hiển thị thông báo rõ ràng cho người dùng. | Đạt |
+| **TC06** | Lưu transcript & Phân tích lỗi bất đồng bộ | Kết thúc phiên nói, gửi bản ghi chữ (transcript) về API và kiểm tra màn hình lịch sử lỗi sai sau vài giây. | API lưu transcript vào bảng `Transcripts`, giải phóng slot phiên, đẩy message vào SQS và phản hồi ngay; Lambda (Worker) phân tích qua Nova 2.5 Sonic, kiểm tra JSON đúng schema và lưu kết quả vào bảng `Mistakes`. | Đạt |
+| **TC07** | Lưu bản ghi âm qua Presigned URL | Bật tùy chọn lưu tệp ghi âm sau buổi nói; kiểm tra đường dẫn trực tiếp tới object trong bucket S3 Audio. | Frontend nhận Presigned URL ngắn hạn từ Lambda (API) và PUT tệp âm thanh trực tiếp lên S3 Audio thành công; truy cập công khai trực tiếp vào bucket bị từ chối. | Đạt |
+| **TC08** | Xử lý lỗi nền & Cảnh báo DLQ | Mô phỏng trường hợp message phân tích lỗi thất bại lặp lại ở Lambda (Worker). | SQS retry theo cấu hình rồi chuyển message vào DLQ để không mất dữ liệu; CloudWatch Alarm kích hoạt và gửi thông báo qua Amazon SNS. | Đạt |
+
+**Đánh giá sau kiểm thử:**
+
+Các luồng chức năng cốt lõi và kịch bản biên (giới hạn phiên, đếm ngược `maxSeconds`, phân tích lỗi bất đồng bộ và lưu bản ghi âm riêng tư) đều hoạt động đúng như thiết kế. Qua quá trình kiểm thử thực tế trên giao diện, nhóm Thiết kế đã tổng hợp một số điểm chưa thuận tiện về thông báo trạng thái phiên và phản hồi để nhóm Triển khai tinh chỉnh trước khi chốt sản phẩm.
+
 #### 4.4 Giám sát và vận hành
 
 Trong quá trình vận hành, **Amazon CloudWatch** được dùng để giám sát trạng thái của các thành phần serverless, **Amazon SNS** gửi email cảnh báo đến quản trị viên và **AWS Budgets** theo dõi chi phí. Vì hệ thống không có máy chủ nên không cần theo dõi CPU hay bộ nhớ của máy; thay vào đó, các chỉ số được theo dõi tập trung vào lỗi của Lambda, lỗi 5xx của API Gateway và số message còn tồn trong DLQ.
@@ -304,7 +342,7 @@ Các nội dung giám sát gồm:
 - Số request bị chặn hoặc bị giới hạn bởi AWS WAF (rule của Web ACL API Gateway bật CloudWatch metrics và lấy mẫu request).
 - Chi phí sử dụng AWS so với ngân sách 80 USD/tháng.
 
-**Bảng 4.2. Cấu hình cảnh báo CloudWatch**
+**Bảng 4.3. Cấu hình cảnh báo CloudWatch**
 
 | Alarm | Metric | Điều kiện | Thông báo |
 | --- | --- | --- | --- |
@@ -319,7 +357,7 @@ Về chi phí, ước tính cho 100 người dùng hoạt động mỗi tháng (
 
 Ngoài cảnh báo, hệ thống có các cơ chế kiểm soát vận hành ngay trong ứng dụng: cờ voice_enabled trong DynamoDB cho phép tắt nhanh tính năng hội thoại giọng nói khi cần; giới hạn 5 phiên mỗi ngày cho mỗi người dùng, tối đa 420 giây mỗi phiên và 20 phiên đồng thời toàn hệ thống; **AWS WAF** giới hạn tần suất xin phiên thoại (20 request trong 5 phút trên mỗi IP). Các cơ chế này hạn chế việc lạm dụng và kiểm soát chi phí gọi Bedrock.
 
-**Bảng 4.3. Tổng hợp nội dung giám sát và vận hành**
+**Bảng 4.4. Tổng hợp nội dung giám sát và vận hành**
 
 | Thành phần | Nội dung giám sát | Công cụ |
 | --- | --- | --- |
@@ -459,6 +497,21 @@ Nova 2.5 Sonic tính phí theo hai tầng riêng: token giọng nói (speech) v�
 - Có thể tạm tắt AWS WAF trong môi trường phát triển và kiểm thử để tiết kiệm chi phí cố định.
 - Thiết lập AWS Budgets với nhiều ngưỡng cảnh báo và gửi thông báo qua Amazon SNS.
 - Tận dụng Free Tier và mô hình trả tiền theo mức sử dụng của các dịch vụ serverless, đồng thời xóa các tài nguyên không còn sử dụng sau khi hoàn thành workshop.
+
+#### 5.3 Rủi ro và phương án giảm thiểu
+
+Trong quá trình thiết kế và vận hành AI SpeakApp trên AWS Serverless, nhóm xác định các rủi ro chính cùng phương án kiểm soát tương ứng như sau:
+
+**Bảng 5.4. Ma trận rủi ro và phương án giảm thiểu**
+
+| Nhóm rủi ro | Mô tả rủi ro | Mức độ ảnh hưởng | Phương án giảm thiểu |
+| --- | --- | --- | --- |
+| **Hạn mức & Hiệu năng** | Amazon Bedrock giới hạn mặc định 20 phiên `InvokeModelWithBidirectionalStream` đồng thời/Region; luồng phân tích lỗi của Lambda (Worker) dùng chung quota này có thể tranh chấp với phiên hội thoại realtime của người dùng. | Cao | Giới hạn concurrency của Lambda (Worker) và SQS; xử lý throttling bằng retry kèm exponential backoff; kiểm soát số phiên mở toàn hệ thống trong DynamoDB và yêu cầu tăng quota AWS khi mở rộng. |
+| **Bảo mật phiên thoại** | Thời hạn tối thiểu của credentials tạm thời do AWS STS cấp dài hơn một phiên luyện nói 5 phút, tiềm ẩn nguy cơ người dùng giữ credentials để gọi Bedrock vượt thời lượng cho phép. | Cao | Gắn session policy hẹp chỉ cho phép `bedrock:InvokeModel` trên đúng ARN model và session tag `userId`; kết hợp giới hạn `maxSeconds` phía frontend, heartbeat định kỳ về backend, kiểm tra `expiresAt` trong DynamoDB và rate-based rule của AWS WAF. |
+| **Chi phí AI vượt ngân sách** | Amazon Bedrock chiếm ~77,4% tổng chi phí; nếu người dùng lạm dụng phiên thoại hoặc model vô tình sinh âm thanh đầu ra trong luồng phân tích văn bản của Worker, chi phí token giọng nói có thể tăng đột biến. | Cao | Áp dụng hạn mức thời gian/ngày cho mỗi người dùng, giới hạn 1 phiên/người dùng bằng conditional write, thiết lập công tắc tắt khẩn cấp `voice_enabled`, cấu hình AWS Budgets cảnh báo nhiều ngưỡng qua SNS và kiểm chứng token thực tế qua phiên thử nghiệm. |
+| **Chi phí cố định & Lưu trữ** | Hai Web ACL của AWS WAF tạo chi phí cố định (~16,02 USD/tháng, ~20,9% tổng chi phí ở quy mô 100 MAU); tệp ghi âm trên S3 tăng dần theo thời gian nếu không dọn dẹp. | Trung bình | Tạm tắt WAF ở môi trường dev/test, chỉ bật các managed rule group cần thiết; áp dụng S3 Lifecycle để chuyển lớp lưu trữ rẻ hơn hoặc tự động xóa tệp ghi âm cũ. |
+| **Mất dữ liệu & Lỗi xử lý nền** | Lambda (Worker) gặp lỗi khi parse/validate JSON hoặc gặp sự cố kết nối Bedrock trong lúc phân tích transcript, gây mất lịch sử lỗi sai của người học. | Trung bình | Tách luồng phân tích qua Amazon SQS kèm Dead-Letter Queue (DLQ) để không mất message; đặt CloudWatch Alarm giám sát DLQ và gửi cảnh báo qua SNS để kịp thời xử lý. |
+| **Phụ thuộc một Region** | Nova 2.5 Sonic yêu cầu định tuyến In-Region tại `ap-northeast-1` (Tokyo), nên hệ thống phụ thuộc vào tính sẵn sàng của một Region duy nhất. | Thấp – Trung bình | Theo dõi trạng thái dịch vụ qua CloudWatch/AWS Health, tách biệt lớp phân phối giao diện tĩnh qua CloudFront toàn cầu và cân nhắc mở rộng đa Region khi AWS hỗ trợ thêm Region cho model. |
 
 ### PHẦN 6. ĐÁNH GIÁ VÀ HƯỚNG PHÁT TRIỂN
 

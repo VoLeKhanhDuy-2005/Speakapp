@@ -88,6 +88,23 @@ AI SpeakApp combines real-time conversation with post-session transcript analysi
 | Data storage            | Amazon DynamoDB and Amazon S3 (static Web UI and private Audio)                                                          |
 | Monitoring and cost     | CloudWatch, SNS, and AWS Budgets; estimated at USD 76.50/month for 100 MAU                                               |
 
+#### 1.5 Project Plan and Timeline
+
+**Role Allocation**
+
+The project is carried out over 3 weeks (Weeks 8–10, from November 23, 2026 to December 11, 2026), split into two sub-teams working in parallel:
+
+- **Design Team:** responsible for problem analysis, six-layer architecture and 13-step request flow design, DynamoDB/S3 data structure, defense-in-depth security design, 100-MAU traffic assumptions, AWS Pricing Calculator cost estimation, web UI test scenarios, and Proposal documentation.
+- **Deployment Team:** responsible for receiving technical specifications from the Design Team, provisioning and configuring AWS services (CloudFront, WAF, Cognito, API Gateway, Lambda API/Worker, IAM/STS, Bedrock Nova 2.5 Sonic, SQS/DLQ, DynamoDB, S3, CloudWatch/SNS/Budgets), refining the application based on test feedback, and finalizing the Workshop documentation.
+
+**Table 1.2. Project Plan and Schedule (Weeks 8–10)**
+
+| Phase | Timeline | Main Objective | Key Tasks | Deliverables |
+| --- | --- | --- | --- | --- |
+| **Week 8:** Kickoff & Technical Research | 23/11/2026 – 27/11/2026 | Finalize topic, scope, and core AWS service limits | - Held team kickoff to finalize the AI SpeakApp problem statement, out-of-scope items, and two-team split.<br>- Researched Amazon Bedrock Nova 2.5 Sonic (`InvokeModelWithBidirectionalStream`, In-Region routing in `ap-northeast-1`, default 20 concurrent streams quota).<br>- Studied Voice Broker via AWS STS (narrow session policy, `userId` session tag) and Audio uploads via S3 presigned URLs.<br>- Analyzed Cognito Authorizer, SQS + DLQ, Lambda Worker concurrency limits, and DynamoDB conditional writes/TTL. | - Finalized project scope document.<br>- Six-layer architecture draft and technical constraints summary. |
+| **Week 9:** Detailed Design, Cost Estimation & Infrastructure Setup | 30/11/2026 – 04/12/2026 | Complete design handoff, cost estimation, and AWS provisioning | - Finalized the 13-step end-to-end flow, 4 DynamoDB tables (`Topics`, `Transcripts`, `Mistakes`, `VoiceSessions`), and 2 separate S3 buckets.<br>- Detailed multi-layer security controls (CloudFront OAC, 2 WAF Web ACLs, least privilege) and handed off specifications to the Deployment Team.<br>- Built 100-MAU traffic assumptions and estimated costs in AWS Pricing Calculator (USD 76.50/month, converted via Nova Lite).<br>- Prepared web UI test scenarios and supported the Deployment Team on technical questions. | - Detailed design & data schema.<br>- AWS Pricing Calculator cost estimate.<br>- Web UI test suite & core AWS infrastructure. |
+| **Week 10:** End-to-End Testing & Final Documentation | 07/12/2026 – 11/12/2026 | Validate real user experience, refine system, and complete reports | - Acted as end users to test the main flow (Cognito sign-in, HTTPS microphone permission, two-way voice conversation) and edge cases (`maxSeconds`, concurrent session block, audio upload, mistake history).<br>- Sent UI/status feedback to the Deployment Team for final adjustments.<br>- Authored Security, Cost Optimization, AWS Well-Architected Framework evaluation, Future Development, and Conclusion sections.<br>- Cross-checked the Proposal and Workshop Overview and synchronized Vietnamese–English versions. | - Tested end-to-end AI SpeakApp system.<br>- Complete bilingual (VI–EN) Proposal & Workshop documentation. |
+
 ### PART 2. PROBLEM ANALYSIS AND PROPOSED SOLUTION
 
 #### 2.1 Problem Statement
@@ -291,6 +308,27 @@ The deploy.ps1 script automates the following: it verifies the AWS identity in u
 
 ![AI SpeakApp deployment process](/images/2-Proposal/quy-trinh-trien-khai-en.png)
 
+#### 4.3 System Testing
+
+System testing was conducted end-to-end from a real user's perspective on the web interface (accessed over HTTPS), combined with verifying data states and logs across backend AWS services (Cognito, API Gateway, Lambda, DynamoDB, SQS/DLQ, S3, and CloudWatch).
+
+**Table 4.2. AI SpeakApp System Test Cases and Results**
+
+| TC ID | Test Area | Test Scenario | Expected Result | Status |
+| --- | --- | --- | --- | --- |
+| **TC01** | HTTPS Access & Cognito Authentication | Access the app via CloudFront HTTPS; register and sign in with Cognito to obtain a JWT; call `/api/*` without a token or with an invalid token. | Sign-in succeeds with a valid JWT; requests without a token or with an invalid token are rejected by API Gateway (Cognito Authorizer) with `401 Unauthorized`. | Pass |
+| **TC02** | Topic Loading & Microphone Permission | After signing in, open the topic selection screen and start a speaking session in the browser. | Topics load properly from the DynamoDB `Topics` table; the browser prompts for microphone permission normally over HTTPS. | Pass |
+| **TC03** | Two-Way Voice Conversation with Nova 2.5 Sonic | Choose a roleplay topic and speak with the AI; test both correct sentences and intentional grammar/vocabulary mistakes. | Voice Broker issues temporary STS credentials, `sessionId`, and `maxSeconds`; browser streams smoothly to Nova 2.5 Sonic; AI responds naturally to what it heard (including mistakes) and keeps the conversation flowing. | Pass |
+| **TC04** | `maxSeconds` Limit & Heartbeat Tracking | Keep a session running until near `maxSeconds` and observe periodic heartbeat requests every 30 seconds. | Frontend sends heartbeats regularly so the backend accumulates `secondsUsed` in `VoiceSessions`; when `maxSeconds` expires, the frontend automatically closes the stream. | Pass |
+| **TC05** | One Session Per User Limit | Keep an active session open in one browser tab, open a second tab with the same account, and request a new session (`POST /api/voice-sessions`). | DynamoDB conditional write blocks the duplicate session; API returns HTTP `429` and the UI displays a clear notice to the user. | Pass |
+| **TC06** | Transcript Storage & Asynchronous Mistake Analysis | End a speaking session, submit the transcript to the API, and check the mistake history screen after a few seconds. | API saves the transcript to `Transcripts`, releases the session slot, enqueues a message in SQS, and responds immediately; Lambda (Worker) analyzes via Nova 2.5 Sonic, validates JSON against the schema, and saves mistakes to `Mistakes`. | Pass |
+| **TC07** | Audio Upload via Presigned URL | Enable the option to save the audio recording after a session; test direct public access to the S3 Audio object URL. | Frontend receives a short-lived presigned URL from Lambda (API) and uploads the audio directly to S3 Audio via PUT; direct public access to the bucket is denied. | Pass |
+| **TC08** | Background Failure & DLQ Alerting | Simulate repeated processing failures in Lambda (Worker) for a mistake-analysis message. | SQS retries according to policy and moves the message to the DLQ without data loss; CloudWatch Alarm triggers and sends a notification via Amazon SNS. | Pass |
+
+**Post-Testing Review:**
+
+All core functional flows and edge cases (session limits, `maxSeconds` countdown, asynchronous mistake analysis, and private audio uploads) worked as designed. Based on hands-on UI testing, the Design Team compiled minor usability and status-message feedback for the Deployment Team to refine before finalizing the product.
+
 #### 4.4 Monitoring and Operations
 
 During operation, **Amazon CloudWatch** monitors the state of the serverless components, **Amazon SNS** sends alert emails to administrators, and **AWS Budgets** tracks cost. Because the system has no servers, there is no CPU or memory of a machine to watch; instead, monitoring focuses on Lambda errors, API Gateway 5xx errors, and the number of messages left in the DLQ.
@@ -304,7 +342,7 @@ The monitored items include:
 - The number of requests blocked or rate-limited by AWS WAF (the API Gateway Web ACL rule has CloudWatch metrics and request sampling enabled).
 - AWS cost compared with the 80 USD/month budget.
 
-**Table 4.2. CloudWatch Alarm Configuration**
+**Table 4.3. CloudWatch Alarm Configuration**
 
 | Alarm | Metric | Condition | Notification |
 | --- | --- | --- | --- |
@@ -319,7 +357,7 @@ On cost, the estimate for 100 monthly active users (800 voice sessions of about 
 
 Besides alerts, the system has operational controls built into the application: the voice_enabled flag in DynamoDB can quickly turn off the voice conversation feature when needed; there are limits of 5 sessions per day per user, 420 seconds per session, and 20 concurrent sessions system-wide; and **AWS WAF** rate-limits voice session requests (20 requests per 5 minutes per IP). These controls limit abuse and keep Bedrock cost under control.
 
-**Table 4.3. Summary of Monitoring and Operations**
+**Table 4.4. Summary of Monitoring and Operations**
 
 | Component | Monitored content | Tool |
 | --- | --- | --- |
@@ -459,6 +497,21 @@ To control operating costs, the system applies and proposes the following measur
 - AWS WAF can be temporarily disabled in development and test environments to save fixed costs.
 - Configure AWS Budgets with multiple alert thresholds and send notifications through Amazon SNS.
 - Use the Free Tier and pay-per-use pricing of serverless services, and delete resources that are no longer needed after the workshop.
+
+#### 5.3 Risks and Mitigation Plan
+
+During the design and operation of AI SpeakApp on AWS Serverless, the team identified the following key risks and mitigation measures:
+
+**Table 5.4. Risk Matrix and Mitigation Plan**
+
+| Risk Category | Risk Description | Impact | Mitigation Plan |
+| --- | --- | --- | --- |
+| **Quota & Performance** | Amazon Bedrock enforces a default limit of 20 concurrent `InvokeModelWithBidirectionalStream` sessions per Region; Lambda (Worker) analysis sessions share this quota and may compete with live user conversations. | High | Limit Lambda (Worker) and SQS concurrency; handle throttling with retries and exponential backoff; enforce a system-wide active session limit in DynamoDB and request a quota increase from AWS when scaling. |
+| **Voice Session Security** | The minimum lifetime of temporary AWS STS credentials is longer than a 5-minute speaking session, creating a risk that a client retains credentials to call Bedrock beyond the intended duration. | High | Attach a narrow session policy allowing only `bedrock:InvokeModel` on the exact model ARN plus a `userId` session tag; combine frontend `maxSeconds` enforcement, periodic heartbeats, `expiresAt` checks in DynamoDB, and AWS WAF rate-based rules. |
+| **AI Cost Overrun** | Amazon Bedrock accounts for ~77.4% of total cost; session abuse or unintended audio output generated during Worker text analysis could cause voice-token charges to spike. | High | Enforce per-user daily time quotas and a one-session-per-user conditional write, maintain an emergency `voice_enabled` kill switch, configure multi-threshold AWS Budgets alerts via SNS, and verify actual token consumption through test sessions. |
+| **Fixed & Storage Costs** | Two AWS WAF Web ACLs introduce a fixed cost (~USD 16.02/month, ~20.9% of total cost at 100 MAU); S3 audio recordings accumulate over time if left unmanaged. | Medium | Temporarily disable WAF in dev/test environments and enable only required managed rule groups; apply S3 Lifecycle rules to transition older recordings to cheaper storage classes or expire them automatically. |
+| **Data Loss & Background Failures** | Lambda (Worker) may fail JSON parsing/validation or encounter Bedrock connection errors during transcript analysis, risking loss of learner mistake history. | Medium | Decouple analysis with Amazon SQS and a Dead-Letter Queue (DLQ) so failed messages are preserved; configure CloudWatch Alarms on the DLQ with SNS email alerts for timely investigation. |
+| **Single-Region Dependency** | Nova 2.5 Sonic requires In-Region routing in `ap-northeast-1` (Tokyo), making real-time voice availability dependent on a single AWS Region. | Low – Medium | Monitor service health via CloudWatch and AWS Health, keep static UI delivery global via CloudFront, and evaluate multi-Region expansion as AWS adds Regional support for the model. |
 
 ### PART 6. EVALUATION AND FUTURE DEVELOPMENT
 
