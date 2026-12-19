@@ -140,7 +140,7 @@ AI SpeakApp is designed as a six-layer serverless architecture that separates re
 
 **Figure 3.1. Overall System Architecture**
 
-![Overall System Architecture](/images/architecture.png)
+![Overall System Architecture](/images/2-Proposal/architecture.png)
 
 #### 3.2 AWS Deployment Architecture
 
@@ -209,6 +209,8 @@ The system has a single deployment environment (production), with **Amazon API G
 
 The web interface is stored in a private S3 bucket that only CloudFront can read through **Origin Access Control (OAC)**. All /api/\* requests go through the same CloudFront domain and are forwarded to API Gateway, where the **Cognito Authorizer** validates the JWT before Lambda is invoked. The browser connects directly to Nova 2.5 Sonic using short-lived credentials issued by the Lambda API (Voice Broker) through STS, while mistake analysis is moved to an SQS queue and processed asynchronously.
 
+**Table 4.1. Deployment Environment Configuration**
+
 | Component | Technology / Service | Configuration |
 | --- | --- | --- |
 | Cloud Platform / Region | AWS | ap-northeast-1 (Tokyo); CloudFront Web ACL in us-east-1 |
@@ -230,6 +232,8 @@ The web interface is stored in a private S3 bucket that only CloudFront can read
 | Monitoring | Amazon CloudWatch | 4 alarms; log groups of both Lambda functions retained for 30 days |
 | Notification | Amazon SNS | Standard topic speakapp-alerts, with the email addresses of both members subscribed |
 | Cost | AWS Budgets | speakapp-monthly-budget of 80 USD/month |
+
+**Figure 4.1. AI SpeakApp Deployment Environment**
 
 ![AI SpeakApp deployment environment](/images/2-Proposal/moi-truong-trien-khai.jpg)
 
@@ -253,6 +257,8 @@ The system is deployed manually in the **AWS Management Console** following the 
 
 The deploy.ps1 script automates the following: it verifies the AWS identity in use, installs dependencies, type-checks, and builds; syncs the assets folder to S3 with long-term caching (max-age of 1 year, immutable); syncs the remaining files with the no-cache cache-control and removes obsolete files; and finally creates an invalidation for /index.html, /worklets/\*, and / so users receive the latest version. As a result, each interface update takes a single command.
 
+**Figure 4.2. AI SpeakApp Deployment Process**
+
 ![AI SpeakApp deployment process](/images/2-Proposal/quy-trinh-trien-khai-en.png)
 
 #### 4.4 Monitoring and Operations
@@ -268,6 +274,8 @@ The monitored items include:
 - The number of requests blocked or rate-limited by AWS WAF (the API Gateway Web ACL rule has CloudWatch metrics and request sampling enabled).
 - AWS cost compared with the 80 USD/month budget.
 
+**Table 4.2. CloudWatch Alarm Configuration**
+
 | Alarm | Metric | Condition | Notification |
 | --- | --- | --- | --- |
 | speakapp-dlq-has-messages | SQS ApproximateNumberOfMessagesVisible of speakapp-tasks-dlq | Maximum ≥ 1 within 1 minute | SNS speakapp-alerts on In alarm and on return to OK |
@@ -281,6 +289,8 @@ On cost, the estimate for 100 monthly active users (800 voice sessions of about 
 
 Besides alerts, the system has operational controls built into the application: the voice_enabled flag in DynamoDB can quickly turn off the voice conversation feature when needed; there are limits of 5 sessions per day per user, 420 seconds per session, and 20 concurrent sessions system-wide; and **AWS WAF** rate-limits voice session requests (20 requests per 5 minutes per IP). These controls limit abuse and keep Bedrock cost under control.
 
+**Table 4.3. Summary of Monitoring and Operations**
+
 | Component | Monitored content | Tool |
 | --- | --- | --- |
 | Lambda API and Worker | Error count, detailed logs (30-day retention) | CloudWatch Alarm, CloudWatch Logs |
@@ -293,7 +303,7 @@ Besides alerts, the system has operational controls built into the application: 
 
 **Incident handling (proposed).** When a DLQ alarm email arrives, the administrator opens speakapp-tasks-dlq to read the message, checks the speakapp-analyze-worker logs to find the cause (for example, JSON that does not match the schema, or throttling), fixes the problem, and then reprocesses or deletes the message; the alarm returns to OK automatically once the DLQ is empty. When a Lambda error or 5xx alarm arrives, match its time with the logs of both Lambda functions. When cost rises unexpectedly, check cost by service (mainly Bedrock) and set voice_enabled = false if necessary.
 
-**Current limitations.** Only the DLQ alarm has been actively verified; the other three alarms have not been triggered in a test. There are no dedicated alarms yet for Lambda throttling, execution duration, Bedrock throttling, or DynamoDB, there is no centralized CloudWatch Dashboard, and the AWS WAF rule that returns 429 has not been tested. In addition, the CloudFront custom error response for 403/404 currently applies to /api/\* paths as well, so a 403/404 returned by the API may be rewritten to index.html (status 200); once SPA routing through speakapp-spa-rewrite is confirmed to work, these two custom error responses should be removed. These items are included in the improvement plan.
+**Current limitations.** There are no alarms yet for Lambda throttling, Lambda duration, or throttling on Bedrock and DynamoDB, there is no CloudWatch dashboard to view all the metrics in one place, and the AWS WAF rule that returns 429 has not been tested.
 
 ---
 

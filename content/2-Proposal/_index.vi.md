@@ -140,7 +140,7 @@ AI SpeakApp được thiết kế theo kiến trúc serverless gồm sáu lớp,
 
 **Hình 3.1. Kiến trúc tổng thể hệ thống**
 
-![Kiến trúc tổng thể hệ thống](/images/architecture.png)
+![Kiến trúc tổng thể hệ thống](/images/2-Proposal/architecture.png)
 
 #### 3.2 Kiến trúc triển khai trên AWS
 
@@ -209,6 +209,8 @@ Hệ thống chỉ có một môi trường triển khai (production), trong đ�
 
 Giao diện web được lưu ở bucket S3 riêng tư và chỉ CloudFront đọc được thông qua **Origin Access Control (OAC)**. Mọi request /api/\* đi qua cùng tên miền CloudFront rồi chuyển tới API Gateway, nơi **Cognito Authorizer** xác thực JWT trước khi gọi Lambda. Trình duyệt kết nối trực tiếp với Nova 2.5 Sonic bằng credentials ngắn hạn do Lambda API (Voice Broker) cấp qua STS, còn việc phân tích lỗi sai được tách sang hàng đợi SQS để xử lý bất đồng bộ.
 
+**Bảng 4.1. Cấu hình môi trường triển khai**
+
 | Thành phần | Công nghệ / Dịch vụ | Cấu hình |
 | --- | --- | --- |
 | Cloud Platform / Region | AWS | ap-northeast-1 (Tokyo); Web ACL của CloudFront ở us-east-1 |
@@ -230,6 +232,8 @@ Giao diện web được lưu ở bucket S3 riêng tư và chỉ CloudFront đ�
 | Giám sát | Amazon CloudWatch | 4 alarm; log group của hai Lambda lưu 30 ngày |
 | Thông báo | Amazon SNS | Topic Standard speakapp-alerts, đăng ký email của hai thành viên |
 | Chi phí | AWS Budgets | speakapp-monthly-budget 80 USD/tháng |
+
+**Hình 4.1. Môi trường triển khai AI SpeakApp**
 
 ![Môi trường triển khai AI SpeakApp](/images/2-Proposal/moi-truong-trien-khai.jpg)
 
@@ -253,6 +257,8 @@ Hệ thống được triển khai thủ công trên **AWS Management Console** 
 
 Script deploy.ps1 tự động hóa các thao tác: kiểm tra danh tính AWS đang dùng, cài thư viện, kiểm tra kiểu và build; đồng bộ thư mục assets lên S3 với cache dài hạn (max-age 1 năm, immutable); đồng bộ các file còn lại với cache-control no-cache và xóa file cũ; cuối cùng tạo invalidation cho /index.html, /worklets/\* và / để người dùng nhận bản mới. Nhờ vậy mỗi lần cập nhật giao diện chỉ cần chạy một lệnh.
 
+**Hình 4.2. Quy trình triển khai AI SpeakApp**
+
 ![Quy trình triển khai AI SpeakApp](/images/2-Proposal/quy-trinh-trien-khai-vi.png)
 
 #### 4.4 Giám sát và vận hành
@@ -268,6 +274,8 @@ Các nội dung giám sát gồm:
 - Số request bị chặn hoặc bị giới hạn bởi AWS WAF (rule của Web ACL API Gateway bật CloudWatch metrics và lấy mẫu request).
 - Chi phí sử dụng AWS so với ngân sách 80 USD/tháng.
 
+**Bảng 4.2. Cấu hình cảnh báo CloudWatch**
+
 | Alarm | Metric | Điều kiện | Thông báo |
 | --- | --- | --- | --- |
 | speakapp-dlq-has-messages | SQS ApproximateNumberOfMessagesVisible của speakapp-tasks-dlq | Maximum ≥ 1 trong 1 phút | SNS speakapp-alerts khi In alarm và khi trở lại OK |
@@ -281,6 +289,8 @@ Về chi phí, ước tính cho 100 người dùng hoạt động mỗi tháng (
 
 Ngoài cảnh báo, hệ thống có các cơ chế kiểm soát vận hành ngay trong ứng dụng: cờ voice_enabled trong DynamoDB cho phép tắt nhanh tính năng hội thoại giọng nói khi cần; giới hạn 5 phiên mỗi ngày cho mỗi người dùng, tối đa 420 giây mỗi phiên và 20 phiên đồng thời toàn hệ thống; **AWS WAF** giới hạn tần suất xin phiên thoại (20 request trong 5 phút trên mỗi IP). Các cơ chế này hạn chế việc lạm dụng và kiểm soát chi phí gọi Bedrock.
 
+**Bảng 4.3. Tổng hợp nội dung giám sát và vận hành**
+
 | Thành phần | Nội dung giám sát | Công cụ |
 | --- | --- | --- |
 | Lambda API và Worker | Số lỗi, log chi tiết (lưu 30 ngày) | CloudWatch Alarm, CloudWatch Logs |
@@ -293,7 +303,7 @@ Ngoài cảnh báo, hệ thống có các cơ chế kiểm soát vận hành nga
 
 **Xử lý sự cố (đề xuất).** Khi nhận email alarm DLQ, quản trị viên mở speakapp-tasks-dlq để đọc nội dung message, xem log của speakapp-analyze-worker để tìm nguyên nhân (ví dụ JSON sai schema hoặc bị giới hạn tốc độ), sửa lỗi rồi xử lý lại hoặc xóa message; alarm tự trở về OK khi DLQ trống. Khi nhận alarm lỗi Lambda hoặc 5xx, đối chiếu thời điểm với log của hai Lambda. Khi chi phí tăng bất thường, kiểm tra chi phí theo dịch vụ (chủ yếu Bedrock) và đặt voice_enabled = false nếu cần.
 
-**Hạn chế hiện tại.** Mới kiểm chứng chủ động alarm DLQ, ba alarm còn lại chưa được kích hoạt thử. Chưa có alarm riêng cho Lambda throttling, thời gian thực thi, throttling của Bedrock và DynamoDB, chưa có CloudWatch Dashboard tập trung, và rule chặn 429 của AWS WAF chưa được kiểm thử. Ngoài ra, custom error response 403/404 của CloudFront đang áp dụng cho cả đường dẫn /api/\*, nên lỗi 403/404 của API có thể bị đổi thành index.html (mã 200); sau khi kiểm tra định tuyến SPA bằng speakapp-spa-rewrite hoạt động đúng, nên xóa hai custom error response này. Những hạng mục trên được đưa vào kế hoạch hoàn thiện.
+**Hạn chế hiện tại.** Hệ thống chưa có alarm cho trường hợp Lambda bị throttle, thời gian chạy của Lambda, hay Bedrock và DynamoDB bị giới hạn tốc độ, chưa có dashboard CloudWatch để xem chung mọi chỉ số, và rule chặn 429 của AWS WAF chưa được kiểm thử.
 
 ---
 
