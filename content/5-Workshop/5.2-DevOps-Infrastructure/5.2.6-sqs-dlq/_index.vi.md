@@ -17,15 +17,11 @@ pre : " <b> 5.2.6. </b> "
 
 ![Mở Amazon SQS](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.6-sqs-dlq/01-mo-amazon-sqs.png)
 
-*Hình 118. Mở Amazon SQS*
-
 ##### Bước 2: Tạo queue
 
 Nhấn Create queue.
 
 ![Minh chứng: Danh sách queue](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.6-sqs-dlq/02-danh-sach-queue.png)
-
-*Hình 119. Minh chứng: Danh sách queue*
 
 ##### Bước 3: Cấu hình DLQ
 
@@ -35,15 +31,11 @@ Nhấn Create queue.
 
 ![Cấu hình DLQ](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.6-sqs-dlq/03-cau-hinh-dlq.png)
 
-*Hình 120. Cấu hình DLQ*
-
 ##### Bước 4: Mã hóa và access policy
 
 Giữ mã hóa SSE-SQS và access policy Basic (chỉ chủ queue).
 
 ![Minh chứng: Mã hóa và access policy](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.6-sqs-dlq/04-ma-hoa-va-access-policy.png)
-
-*Hình 121. Minh chứng: Mã hóa và access policy*
 
 ##### Bước 5: Hoàn tất
 
@@ -51,11 +43,7 @@ Nhấn Create queue.
 
 ![Minh chứng: Nút Create queue](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.6-sqs-dlq/05-nut-create-queue.png)
 
-*Hình 122. Minh chứng: Nút Create queue*
-
 ![Minh chứng: DLQ đã tạo](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.6-sqs-dlq/06-dlq-da-tao.png)
-
-*Hình 123. Minh chứng: DLQ đã tạo*
 
 #### 5.2.6.2. Tạo queue chính
 
@@ -67,8 +55,6 @@ Nhấn Create queue.
 
 ![Minh chứng: Tạo queue chính](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.6-sqs-dlq/07-tao-queue-chinh.png)
 
-*Hình 124. Minh chứng: Tạo queue chính*
-
 ##### Bước 2: Cấu hình queue
 
 (1) Standard.  
@@ -78,15 +64,11 @@ Nhấn Create queue.
 
 ![Cấu hình speakapp-tasks](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.6-sqs-dlq/08-cau-hinh-speakapp-tasks.png)
 
-*Hình 125. Cấu hình speakapp-tasks*
-
 ##### Bước 3: Mã hóa và access policy
 
 Giữ SSE-SQS và access policy Basic.
 
 ![Minh chứng: Mã hóa queue chính](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.6-sqs-dlq/09-ma-hoa-queue-chinh.png)
-
-*Hình 126. Minh chứng: Mã hóa queue chính*
 
 ##### Bước 4: Gắn DLQ
 
@@ -97,11 +79,7 @@ Giữ SSE-SQS và access policy Basic.
 
 ![Cấu hình redrive policy](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.6-sqs-dlq/10-cau-hinh-redrive-policy.png)
 
-*Hình 127. Cấu hình redrive policy*
-
 ![Minh chứng: Queue chính đã tạo](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.6-sqs-dlq/11-queue-chinh-da-tao.png)
-
-*Hình 128. Minh chứng: Queue chính đã tạo*
 
 #### 5.2.6.3. Kiểm thử queue
 
@@ -115,8 +93,6 @@ Giữ SSE-SQS và access policy Basic.
 
 ![Redrive policy](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.6-sqs-dlq/12-redrive-policy.png)
 
-*Hình 129. Redrive policy*
-
 ##### Bước 2: Gửi message thử
 
 (1) Message body: test.  
@@ -124,20 +100,13 @@ Giữ SSE-SQS và access policy Basic.
 
 ![Gửi message](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.6-sqs-dlq/13-gui-message.png)
 
-*Hình 130. Gửi message*
-
 ##### Bước 3: Nhận message
 
 Nhấn Poll for messages, mở message và kiểm tra nội dung.
 
 ![Minh chứng: Nhận được message](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.6-sqs-dlq/14-nhan-duoc-message.png)
 
-*Hình 131. Minh chứng: Nhận được message*
-
 ![Minh chứng: Nội dung message](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.6-sqs-dlq/15-noi-dung-message.png)
-
-*Hình 132. Minh chứng: Nội dung message*
 
 ![Minh chứng: Hai queue sau kiểm thử](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.6-sqs-dlq/16-hai-queue-sau-kiem-thu.png)
 
-*Hình 133. Minh chứng: Hai queue sau kiểm thử*

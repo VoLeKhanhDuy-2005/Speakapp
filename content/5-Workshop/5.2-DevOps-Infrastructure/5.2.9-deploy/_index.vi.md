@@ -20,8 +20,6 @@ Trong thư mục frontend của dự án:
 
 ![Tạo file .env.production](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.9-deploy/01-tao-file-env-production.png)
 
-*Hình 191. Tạo file .env.production*
-
 ```ini
 VITE_COGNITO_REGION=ap-northeast-1
 VITE_COGNITO_USER_POOL_ID=<USER_POOL_ID>
@@ -43,16 +41,12 @@ VITE_VOICE_GATEWAY_OVERRIDE=
 
 ![Mở CloudFront](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.9-deploy/02-mo-cloudfront.png)
 
-*Hình 192. Mở CloudFront*
-
 ##### Bước 2: Tạo function
 
 (1) Chọn Functions.  
 (2) Nhấn Create function.
 
 ![Danh sách CloudFront Functions](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.9-deploy/03-danh-sach-cloudfront-functions.png)
-
-*Hình 193. Danh sách CloudFront Functions*
 
 ##### Bước 3: Đặt tên và runtime
 
@@ -62,8 +56,6 @@ VITE_VOICE_GATEWAY_OVERRIDE=
 
 ![Khai báo function](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.9-deploy/04-khai-bao-function.png)
 
-*Hình 194. Khai báo function*
-
 ##### Bước 4: Nhập mã và lưu
 
 (1) Nhập mã như bên dưới vào Function code.  
@@ -71,8 +63,6 @@ VITE_VOICE_GATEWAY_OVERRIDE=
 (3) Chọn tab Publish.
 
 ![Mã của function speakapp-spa-rewrite](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.9-deploy/05-ma-cua-function-speakapp-spa-rewrite.png)
-
-*Hình 195. Mã của function speakapp-spa-rewrite*
 
 ```javascript
 function handler(event) {
@@ -94,8 +84,6 @@ Nhấn Publish function để đưa function sang môi trường live.
 
 ![Minh chứng: Publish function](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.9-deploy/06-publish-function.png)
 
-*Hình 196. Minh chứng: Publish function*
-
 #### 5.2.9.3. Gắn function vào behavior mặc định
 
 **Mục đích:** Gắn function vào sự kiện Viewer request của behavior mặc định (Default) để mọi request tới giao diện đều đi qua function.
@@ -107,8 +95,6 @@ Nhấn Publish function để đưa function sang môi trường live.
 
 ![Chọn distribution speakapp-webui](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.9-deploy/07-chon-distribution-speakapp-webui.png)
 
-*Hình 197. Chọn distribution speakapp-webui*
-
 ##### Bước 2: Sửa behavior mặc định
 
 (1) Chọn tab Behaviors.  
@@ -116,8 +102,6 @@ Nhấn Publish function để đưa function sang môi trường live.
 (3) Nhấn Edit.
 
 ![Chọn behavior Default (*)](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.9-deploy/08-chon-behavior-default.png)
-
-*Hình 198. Chọn behavior Default (\*)*
 
 ##### Bước 3: Gắn function
 
@@ -127,8 +111,6 @@ Tại mục Function associations:
 (3) Nhấn Save changes.
 
 ![Gắn function vào Viewer request](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.9-deploy/09-gan-function-vao-viewer-request.png)
-
-*Hình 199. Gắn function vào Viewer request*
 
 #### 5.2.9.4. Build frontend
 
@@ -140,19 +122,13 @@ Trong thư mục frontend, chạy lệnh npm ci.
 
 ![Minh chứng: Chạy npm ci](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.9-deploy/10-chay-npm-ci.png)
 
-*Hình 200. Minh chứng: Chạy npm ci*
-
 ##### Bước 2: Build ứng dụng
 
 Chạy lệnh npm run build. Kết quả được tạo trong thư mục dist (gồm index.html và thư mục assets).
 
 ![Minh chứng: Chạy npm run build](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.9-deploy/11-chay-npm-run-build.png)
 
-*Hình 201. Minh chứng: Chạy npm run build*
-
 ![Minh chứng: Thư mục dist sau khi build](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.9-deploy/12-thu-muc-dist-sau-khi-build.png)
-
-*Hình 202. Minh chứng: Thư mục dist sau khi build*
 
 #### 5.2.9.5. Cài đặt và cấu hình AWS CLI
 
@@ -164,8 +140,6 @@ Chạy lệnh winget install Amazon.AWSCLI.
 
 ![Minh chứng: Cài AWS CLI bằng winget](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.9-deploy/13-cai-aws-cli-bang-winget.png)
 
-*Hình 203. Minh chứng: Cài AWS CLI bằng winget*
-
 ##### Bước 2: Mở trang tạo access key
 
 (1) Vào IAM → IAM users, mở user nguoi2-devops.  
@@ -174,8 +148,6 @@ Chạy lệnh winget install Amazon.AWSCLI.
 
 ![Trang user nguoi2-devops](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.9-deploy/14-trang-user-nguoi2-devops.png)
 
-*Hình 204. Trang user nguoi2-devops*
-
 ##### Bước 3: Chọn trường hợp sử dụng
 
 (1) Chọn Application running outside AWS.  
@@ -183,15 +155,11 @@ Chạy lệnh winget install Amazon.AWSCLI.
 
 ![Chọn use case cho access key](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.9-deploy/15-chon-use-case-cho-access-key.png)
 
-*Hình 205. Chọn use case cho access key*
-
 ##### Bước 4: Tạo access key
 
 Bỏ trống Description tag, nhấn Create access key.
 
 ![Minh chứng: Tạo access key](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.9-deploy/16-tao-access-key.png)
-
-*Hình 206. Minh chứng: Tạo access key*
 
 ##### Bước 5: Lấy access key
 
@@ -201,15 +169,11 @@ Bỏ trống Description tag, nhấn Create access key.
 
 ![Lấy access key và secret](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.9-deploy/17-lay-access-key-va-secret.png)
 
-*Hình 207. Lấy access key và secret*
-
 ##### Bước 6: Cấu hình AWS CLI
 
 Chạy lệnh aws configure, nhập Access Key ID, Secret Access Key, Default region name là ap-northeast-1 và Default output format là json.
 
 ![Minh chứng: Cấu hình AWS CLI](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.9-deploy/18-cau-hinh-aws-cli.png)
-
-*Hình 208. Minh chứng: Cấu hình AWS CLI*
 
 #### 5.2.9.6. Chạy script triển khai
 
@@ -226,8 +190,6 @@ Chạy lệnh aws configure, nhập Access Key ID, Secret Access Key, Default re
 - Tạo invalidation cho /index.html, /worklets/\* và / để CloudFront lấy bản mới.
 
 ![Minh chứng: Script deploy.ps1 và lệnh chạy](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.9-deploy/19-script-deploy-ps1-va-lenh-chay.png)
-
-*Hình 209. Minh chứng: Script deploy.ps1 và lệnh chạy*
 
 ```powershell
 $env:BUCKET="speakapp-webui-utehihihaha"
@@ -262,4 +224,3 @@ Mở bucket speakapp-webui-utehihihaha trên S3 và xác nhận các file giao d
 
 ![Minh chứng: Nội dung bucket Web UI sau khi triển khai](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.9-deploy/20-noi-dung-bucket-web-ui-sau-khi-trien-khai.png)
 
-*Hình 210. Minh chứng: Nội dung bucket Web UI sau khi triển khai*

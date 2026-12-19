@@ -10,14 +10,12 @@ Báo cáo trình bày phần cấu hình hạ tầng AWS do Người 2 (DevOps) 
 
 ![Kiến trúc tổng quan của hệ thống](/images/5-Workshop/5.2-DevOps-Infrastructure/overview/01-kien-truc-tong-quan-cua-he-thong.jpg)
 
-*Hình 1. Kiến trúc tổng quan của hệ thống*
-
 #### Các tài nguyên đã cấu hình
 
 | Hạng mục | Tài nguyên |
 | --- | --- |
 | IAM user | nguoi1-backend, nguoi2-devops |
-| SNS, Budgets | speakapp-alerts; speakapp-monthly-budget (30 USD/tháng) |
+| SNS, Budgets | speakapp-alerts; speakapp-monthly-budget (80 USD/tháng) |
 | Web UI | Bucket speakapp-webui-utehihihaha; CloudFront speakapp-webui (d2x7zn5ucdcfbu.cloudfront.net) |
 | Audio | Bucket speakapp-audio-utehihihaha; lifecycle expire-audio-30d |
 | IAM role | speakapp-lambda-api-role, speakapp-lambda-worker-role, speakapp-sonic-role |
@@ -26,7 +24,7 @@ Báo cáo trình bày phần cấu hình hạ tầng AWS do Người 2 (DevOps) 
 | WAF | CreatedByCloudFront-471dc2e1 (CloudFront); speakapp-api-waf (API Gateway) |
 | Triển khai giao diện | CloudFront Function speakapp-spa-rewrite; script deploy.ps1 |
 
-Quy ước: các số (1), (2), (3)… trong phần hướng dẫn trùng với số đánh trên ảnh. Ảnh ghi “Minh chứng” dùng để xác nhận thao tác hoặc kết quả.
+Quy ước: các số (1), (2), (3)… trong phần hướng dẫn trùng với số đánh trên ảnh.
 
 #### Nội dung
 

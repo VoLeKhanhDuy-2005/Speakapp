@@ -199,6 +199,104 @@ The end-to-end request flow consists of 13 steps:
 
 ---
 
+### PART 4. DEPLOYMENT AND TESTING
+
+#### 4.1 Deployment Environment
+
+AI SpeakApp is deployed entirely on **Amazon Web Services (AWS)** using a **serverless** architecture, so there are no servers, virtual machines, or containers to manage. The main resources are located in the **Asia Pacific (Tokyo) – ap-northeast-1** Region, where Amazon Nova 2.5 Sonic is used through the In-Region route. **Amazon CloudFront** is a global service, so the **AWS WAF** Web ACL attached to CloudFront is created in **US East (N. Virginia) – us-east-1**.
+
+The system has a single deployment environment (production), with **Amazon API Gateway** running on the prod stage. Resources are named with the speakapp- prefix to make them easy to filter, grant permissions to, and clean up after the workshop (the four DynamoDB tables are the exception and use the names Topics, VoiceSessions, Transcripts, and Mistakes). Each team member works with a separate **IAM User** (nguoi1-backend, nguoi2-devops) instead of the root account, which makes it possible to trace who changed which configuration. The work is split into two areas: **Member 1** is responsible for AI and backend (DynamoDB, Cognito, Lambda, API Gateway, Bedrock); **Member 2** is responsible for infrastructure and operations (S3, CloudFront, IAM Roles, SQS, WAF, CloudWatch, SNS, Budgets, and frontend deployment).
+
+The web interface is stored in a private S3 bucket that only CloudFront can read through **Origin Access Control (OAC)**. All /api/\* requests go through the same CloudFront domain and are forwarded to API Gateway, where the **Cognito Authorizer** validates the JWT before Lambda is invoked. The browser connects directly to Nova 2.5 Sonic using short-lived credentials issued by the Lambda API (Voice Broker) through STS, while mistake analysis is moved to an SQS queue and processed asynchronously.
+
+| Component | Technology / Service | Configuration |
+| --- | --- | --- |
+| Cloud Platform / Region | AWS | ap-northeast-1 (Tokyo); CloudFront Web ACL in us-east-1 |
+| Access management | AWS IAM User | nguoi1-backend, nguoi2-devops; Console sign-in with IAM Users, no root account |
+| Frontend | Amazon S3 (Web UI) | Bucket speakapp-webui-utehihihaha; private, Block all public access, ACLs disabled, SSE-S3 encryption (Bucket Key enabled), Versioning disabled |
+| Content delivery | Amazon CloudFront | Distribution speakapp-webui (d2x7zn5ucdcfbu.cloudfront.net, ID E25KR04D6IYRK3); S3 origin via OAC; Default root object index.html; HTTP redirected to HTTPS; custom error response for 403/404 returning /index.html (status 200) |
+| SPA routing | CloudFront Function | speakapp-spa-rewrite (runtime cloudfront-js-2.0), attached to the Viewer request event of the default behavior |
+| API connectivity | CloudFront Origin and Behavior | API Gateway origin (path /prod, HTTPS only, minimum TLS 1.2); /api/\* behavior uses CachingDisabled and AllViewerExceptHostHeader to forward the Authorization header |
+| Edge security | AWS WAF | Web ACL CreatedByCloudFront-471dc2e1 (CloudFront) with 3 managed rules (Amazon IP reputation list, Common Rule Set, Known Bad Inputs); Web ACL speakapp-api-waf (API Gateway, Regional) with Amazon IP reputation list; both have the rate-based rule rate-limit-voice-sessions (20 requests/5 minutes/IP, returns 429) |
+| Authentication | Amazon Cognito | User Pool with app client speakapp (SPA); Email sign-in with self-registration enabled; Return URL https://[CloudFront domain]/callback |
+| API | Amazon API Gateway | REST API speakapp-api, stage prod, Lambda proxy integration; Cognito Authorizer speakapp-cognito-user-pool-authorizer attached to 10 methods (all except GET /api/health); CORS enabled for the CloudFront domain |
+| Business logic | AWS Lambda (API / Voice Broker) | speakapp-api, Python 3.12, 10-second timeout; limits of 420 seconds/session, 5 sessions/day/user, and 20 concurrent sessions system-wide |
+| Asynchronous analysis | AWS Lambda (Worker) and Layer | speakapp-analyze-worker, Python 3.12, 256 MB, 30-second timeout; Layer nova-sonic-dependencies (x86_64); SQS trigger from speakapp-tasks |
+| AI | Amazon Bedrock | Model amazon.nova-2-5-sonic in Tokyo, used for voice conversation and transcript analysis |
+| Database | Amazon DynamoDB | 4 tables Topics, VoiceSessions, Transcripts, Mistakes; seed data of 3 topics (travel A2, daily B1, job-interview B2) and the SYSTEM/CONFIG item (voice_enabled, globalLimit = 20) |
+| Queue | Amazon SQS and DLQ | speakapp-tasks (Standard, visibility timeout 180 seconds, 4-day retention, SSE-SQS encryption); speakapp-tasks-dlq (14-day retention); messages move to the DLQ after 3 failed receives |
+| Audio storage | Amazon S3 (Audio) | Bucket speakapp-audio-utehihihaha; private, SSE-S3, CORS for PUT/GET from the CloudFront domain, Lifecycle rule expire-audio-30d deleting objects after 30 days |
+| Service permissions | AWS IAM Role | speakapp-lambda-api-role, speakapp-lambda-worker-role, speakapp-sonic-role (only Lambda API can assume it, and it may only invoke the Nova 2.5 Sonic model) |
+| Monitoring | Amazon CloudWatch | 4 alarms; log groups of both Lambda functions retained for 30 days |
+| Notification | Amazon SNS | Standard topic speakapp-alerts, with the email addresses of both members subscribed |
+| Cost | AWS Budgets | speakapp-monthly-budget of 80 USD/month |
+
+![AI SpeakApp deployment environment](/images/2-Proposal/moi-truong-trien-khai.jpg)
+
+#### 4.2 System Deployment Process
+
+The system is deployed manually in the **AWS Management Console** following the dependencies between resources (for example, Roles must exist before Lambda is created, and the CloudFront domain is needed before configuring Cognito and CORS). Only the web interface is automated, using the deploy.ps1 script. The process consists of the following steps:
+
+1. Create an **IAM User** for each team member and enable IAM Access to Billing so that costs can be monitored.
+2. Create the **Amazon SNS** topic speakapp-alerts, subscribe and confirm both members' email addresses, and send a test notification; create the speakapp-monthly-budget budget of 80 USD/month in **AWS Budgets**.
+3. Create the private **Amazon S3 (Web UI)** bucket, then create the **Amazon CloudFront** distribution using OAC with WAF enabled, set the Default root object to index.html, and add the custom error response for 403/404 for the SPA.
+4. Create the private **Amazon S3 (Audio)** bucket with SSE-S3 encryption, CORS for the CloudFront domain, and a Lifecycle rule that deletes files after 30 days.
+5. Create three **IAM Roles** following the least-privilege principle: speakapp-lambda-api-role, speakapp-lambda-worker-role, and speakapp-sonic-role (whose trust policy only allows Lambda API to assume it).
+6. Create the **Amazon SQS** queue speakapp-tasks and the **DLQ** speakapp-tasks-dlq, link the DLQ with maximum receives = 3, and send and receive a test message to verify them.
+7. Create the four **Amazon DynamoDB** tables and load the 3 sample topics and the SYSTEM/CONFIG item; create the **Amazon Cognito** User Pool with the CloudFront domain as the Return URL.
+8. Create the **speakapp-api** Lambda function (set timeout, environment variables, paste the code, and Deploy), then create the speakapp-api **REST API** in API Gateway with its resources, methods (Lambda proxy), Cognito Authorizer, and CORS, and Deploy it to the prod stage.
+9. Create the **speakapp-analyze-worker** Lambda function, package the aws-sdk-bedrock-runtime library as the Lambda Layer nova-sonic-dependencies, attach the Layer, set the environment variables, paste the code, and attach SQS speakapp-tasks as a trigger (Batch size = 1, Maximum concurrency = 2); verify with the AWS CLI that the amazon.nova-2-5-sonic model is available in Tokyo.
+10. Add API Gateway as the second CloudFront origin and create the /api/\* behavior; test by calling POST /api/voice-sessions without a token, where the 401 Unauthorized result shows that the request reached API Gateway.
+11. Configure **AWS WAF**: add the rate-based rule rate-limit-voice-sessions to the CloudFront Web ACL and create the speakapp-api-waf Web ACL attached to the prod stage.
+12. Create four **CloudWatch Alarms** that send notifications through SNS, set 30-day log retention for both Lambda functions, and test the DLQ alarm with a simulated message.
+13. Create the CloudFront Function speakapp-spa-rewrite and attach it to the default behavior, define .env.production, build the frontend (npm ci, npm run build), configure the AWS CLI, and run deploy.ps1 to sync the files to S3 and create a CloudFront invalidation.
+
+The deploy.ps1 script automates the following: it verifies the AWS identity in use, installs dependencies, type-checks, and builds; syncs the assets folder to S3 with long-term caching (max-age of 1 year, immutable); syncs the remaining files with the no-cache cache-control and removes obsolete files; and finally creates an invalidation for /index.html, /worklets/\*, and / so users receive the latest version. As a result, each interface update takes a single command.
+
+![AI SpeakApp deployment process](/images/2-Proposal/quy-trinh-trien-khai-en.png)
+
+#### 4.4 Monitoring and Operations
+
+During operation, **Amazon CloudWatch** monitors the state of the serverless components, **Amazon SNS** sends alert emails to administrators, and **AWS Budgets** tracks cost. Because the system has no servers, there is no CPU or memory of a machine to watch; instead, monitoring focuses on Lambda errors, API Gateway 5xx errors, and the number of messages left in the DLQ.
+
+The monitored items include:
+
+- Messages remaining in the DLQ (ApproximateNumberOfMessagesVisible), which indicate that a mistake-analysis request failed several times.
+- The number of errors (Errors) of the speakapp-api and speakapp-analyze-worker Lambda functions.
+- Server-side errors (5XXError) of the speakapp-api API Gateway.
+- The logs of both Lambda functions in CloudWatch Logs, retained for 30 days.
+- The number of requests blocked or rate-limited by AWS WAF (the API Gateway Web ACL rule has CloudWatch metrics and request sampling enabled).
+- AWS cost compared with the 80 USD/month budget.
+
+| Alarm | Metric | Condition | Notification |
+| --- | --- | --- | --- |
+| speakapp-dlq-has-messages | SQS ApproximateNumberOfMessagesVisible of speakapp-tasks-dlq | Maximum ≥ 1 within 1 minute | SNS speakapp-alerts on In alarm and on return to OK |
+| speakapp-api-errors | Lambda Errors of speakapp-api | Sum ≥ 1 within 5 minutes | SNS speakapp-alerts |
+| speakapp-worker-errors | Lambda Errors of speakapp-analyze-worker | Sum ≥ 1 within 5 minutes | SNS speakapp-alerts |
+| speakapp-api-5xx | API Gateway 5XXError of speakapp-api | ≥ 1 within 5 minutes | SNS speakapp-alerts |
+
+The DLQ alarm and the Lambda alarms set Missing data to "Treat as good" so that no false alert is raised when the system has no traffic. To verify the alerting channel, the team sent a simulated message to the DLQ: the speakapp-dlq-has-messages alarm changed to the ALARM state and an alert email was delivered through SNS; afterwards, all four alarms were in the OK state.
+
+On cost, the estimate for 100 monthly active users (800 voice sessions of about 5 minutes each) is about 76.50 USD/month, of which Amazon Bedrock accounts for most (about 59 USD). The speakapp-monthly-budget budget is set to 80 USD/month, slightly above the estimate to avoid false alerts, and emails both members directly when actual cost reaches 85% or 100%, or when forecasted cost reaches 100%.
+
+Besides alerts, the system has operational controls built into the application: the voice_enabled flag in DynamoDB can quickly turn off the voice conversation feature when needed; there are limits of 5 sessions per day per user, 420 seconds per session, and 20 concurrent sessions system-wide; and **AWS WAF** rate-limits voice session requests (20 requests per 5 minutes per IP). These controls limit abuse and keep Bedrock cost under control.
+
+| Component | Monitored content | Tool |
+| --- | --- | --- |
+| Lambda API and Worker | Error count, detailed logs (30-day retention) | CloudWatch Alarm, CloudWatch Logs |
+| API Gateway | 5xx errors | CloudWatch Alarm |
+| SQS DLQ | Failed messages (retained up to 14 days) | CloudWatch Alarm, SNS |
+| AWS WAF | Requests blocked by the rate-based rule and managed rules | WAF metrics, sampled requests |
+| Amazon Bedrock | Cost of calling the Nova 2.5 Sonic model | AWS Budgets |
+| Amazon S3 (Audio) | Automatic deletion of recordings after 30 days | S3 Lifecycle |
+| Overall cost | Actual and forecasted cost against 80 USD/month | AWS Budgets, SNS/email |
+
+**Incident handling (proposed).** When a DLQ alarm email arrives, the administrator opens speakapp-tasks-dlq to read the message, checks the speakapp-analyze-worker logs to find the cause (for example, JSON that does not match the schema, or throttling), fixes the problem, and then reprocesses or deletes the message; the alarm returns to OK automatically once the DLQ is empty. When a Lambda error or 5xx alarm arrives, match its time with the logs of both Lambda functions. When cost rises unexpectedly, check cost by service (mainly Bedrock) and set voice_enabled = false if necessary.
+
+**Current limitations.** Only the DLQ alarm has been actively verified; the other three alarms have not been triggered in a test. There are no dedicated alarms yet for Lambda throttling, execution duration, Bedrock throttling, or DynamoDB, there is no centralized CloudWatch Dashboard, and the AWS WAF rule that returns 429 has not been tested. In addition, the CloudFront custom error response for 403/404 currently applies to /api/\* paths as well, so a 403/404 returned by the API may be rewritten to index.html (status 200); once SPA routing through speakapp-spa-rewrite is confirmed to work, these two custom error responses should be removed. These items are included in the improvement plan.
+
+---
+
 ### PART 5. SECURITY AND COST OPTIMIZATION
 
 #### 5.1 System Security

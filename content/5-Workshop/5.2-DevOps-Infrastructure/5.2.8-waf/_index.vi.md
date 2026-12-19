@@ -17,8 +17,6 @@ pre : " <b> 5.2.8. </b> "
 
 ![Mở AWS WAF](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.8-waf/01-mo-aws-waf.png)
 
-*Hình 170. Mở AWS WAF*
-
 ##### Bước 2: Chọn Web ACL
 
 (1) Chọn CreatedByCloudFront-471dc2e1 (được tạo ở us-east-1).  
@@ -26,15 +24,11 @@ pre : " <b> 5.2.8. </b> "
 
 ![Web ACL của CloudFront](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.8-waf/02-web-acl-cua-cloudfront.png)
 
-*Hình 171. Web ACL của CloudFront*
-
 ##### Bước 3: Thêm rule
 
 Web ACL đã có ba managed rule: Amazon IP reputation list, Common Rule Set, Known Bad Inputs. Nhấn Add rule.
 
 ![Minh chứng: Ba managed rule có sẵn](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.8-waf/03-ba-managed-rule-co-san.png)
-
-*Hình 172. Minh chứng: Ba managed rule có sẵn*
 
 ##### Bước 4: Chọn Custom rule
 
@@ -43,16 +37,12 @@ Web ACL đã có ba managed rule: Amazon IP reputation list, Common Rule Set, Kn
 
 ![Loại rule](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.8-waf/04-loai-rule.png)
 
-*Hình 173. Loại rule*
-
 ##### Bước 5: Chọn Rate-based rule
 
 (1) Rate-based rule.  
 (2) Next.
 
 ![Rate-based rule](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.8-waf/05-rate-based-rule.png)
-
-*Hình 174. Rate-based rule*
 
 ##### Bước 6: Đặt tên và ngưỡng
 
@@ -61,8 +51,6 @@ Action: Block.
 (2) Rate limit: 20 request trong 5 phút, tính theo Source IP.
 
 ![Ngưỡng giới hạn](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.8-waf/06-nguong-gioi-han.png)
-
-*Hình 175. Ngưỡng giới hạn*
 
 ##### Bước 7: Điều kiện đường dẫn
 
@@ -74,8 +62,6 @@ Action: Block.
 
 ![Điều kiện URI path](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.8-waf/07-dieu-kien-uri-path.png)
 
-*Hình 176. Điều kiện URI path*
-
 ##### Bước 8: Điều kiện phương thức
 
 (1) Inspect: HTTP method.  
@@ -83,8 +69,6 @@ Action: Block.
 (3) POST.
 
 ![Điều kiện HTTP method](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.8-waf/08-dieu-kien-http-method.png)
-
-*Hình 177. Điều kiện HTTP method*
 
 ##### Bước 9: Phản hồi tùy chỉnh
 
@@ -95,8 +79,6 @@ Action: Block.
 (5) Save rule.
 
 ![Phản hồi 429](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.8-waf/09-phan-hoi-429.png)
-
-*Hình 178. Phản hồi 429*
 
 #### 5.2.8.2. Web ACL cho API Gateway (Tokyo)
 
@@ -110,8 +92,6 @@ Action: Block.
 
 ![Tạo Web ACL Regional](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.8-waf/10-tao-web-acl-regional.png)
 
-*Hình 179. Tạo Web ACL Regional*
-
 ##### Bước 2: Thông tin ứng dụng
 
 (1) App category: API & integration services.  
@@ -120,16 +100,12 @@ Action: Block.
 
 ![Khai báo ứng dụng](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.8-waf/11-khai-bao-ung-dung.png)
 
-*Hình 180. Khai báo ứng dụng*
-
 ##### Bước 3: Chọn tài nguyên
 
 (1) Chọn speakapp-api - prod.  
 (2) Add.
 
 ![Gắn stage prod](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.8-waf/12-gan-stage-prod.png)
-
-*Hình 181. Gắn stage prod*
 
 ##### Bước 4: Chọn kiểu bảo vệ
 
@@ -139,19 +115,13 @@ Action: Block.
 
 ![Tự chọn rule](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.8-waf/13-tu-chon-rule.png)
 
-*Hình 182. Tự chọn rule*
-
 ##### Bước 5: Thêm managed rule
 
 Chọn Amazon IP reputation list và nhấn Add rule.
 
 ![Minh chứng: Amazon IP reputation list](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.8-waf/14-amazon-ip-reputation-list.png)
 
-*Hình 183. Minh chứng: Amazon IP reputation list*
-
 ![Minh chứng: Thêm rule group](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.8-waf/15-them-rule-group.png)
-
-*Hình 184. Minh chứng: Thêm rule group*
 
 ##### Bước 6: Đặt tên và tạo
 
@@ -160,11 +130,7 @@ Chọn Amazon IP reputation list và nhấn Add rule.
 
 ![Tạo speakapp-api-waf](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.8-waf/16-tao-speakapp-api-waf.png)
 
-*Hình 185. Tạo speakapp-api-waf*
-
 ![Minh chứng: Đã gắn Web ACL vào API](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.8-waf/17-da-gan-web-acl-vao-api.png)
-
-*Hình 186. Minh chứng: Đã gắn Web ACL vào API*
 
 ##### Bước 7: Thêm rule giới hạn tần suất
 
@@ -173,16 +139,12 @@ Chọn Amazon IP reputation list và nhấn Add rule.
 
 ![Quản lý rule](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.8-waf/18-quan-ly-rule.png)
 
-*Hình 187. Quản lý rule*
-
 ##### Bước 8: Chọn Custom rule
 
 (1) Custom rule.  
 (2) Next.
 
 ![Loại rule](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.8-waf/19-loai-rule.png)
-
-*Hình 188. Loại rule*
 
 ##### Bước 9: Chọn Rate-based rule
 
@@ -191,8 +153,6 @@ Chọn Amazon IP reputation list và nhấn Add rule.
 
 ![Rate-based rule](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.8-waf/20-rate-based-rule.png)
 
-*Hình 189. Rate-based rule*
-
 ##### Bước 10: Khai báo bằng JSON
 
 (1) Chọn JSON.  
@@ -200,8 +160,6 @@ Chọn Amazon IP reputation list và nhấn Add rule.
 (3) Add rule.
 
 ![JSON của rule trên API Gateway](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.8-waf/21-json-cua-rule-tren-api-gateway.png)
-
-*Hình 190. JSON của rule trên API Gateway*
 
 ```json
 {

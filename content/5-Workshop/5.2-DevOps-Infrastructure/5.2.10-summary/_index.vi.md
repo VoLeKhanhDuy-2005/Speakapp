@@ -16,6 +16,7 @@ pre : " <b> 5.2.10. </b> "
 | CloudWatch | Bốn alarm; alarm DLQ đã gửi email |
 | WAF | Đã cấu hình rule cho CloudFront và API Gateway; chưa kiểm thử chặn 429 |
 | Triển khai giao diện web | Build, đồng bộ lên S3 và tạo invalidation; bucket có đủ file giao diện |
+| Dọn dẹp tài nguyên | Quy trình dọn dẹp theo từng nhóm tài nguyên, ảnh minh chứng ở mục 5.3 |
 
 #### Các điểm cần hoàn thiện
 
