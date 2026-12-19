@@ -70,7 +70,7 @@ Click **Save**.
 
 #### 5.1.5.2. Build the Lambda Layer on Windows
 
-Use a Lambda Layer so you can update code directly in the Lambda Console without repackaging dependencies every time.
+Dependencies are packaged in a Lambda Layer, separated from the function source code.
 
 ##### Step 1: Create the directory
 

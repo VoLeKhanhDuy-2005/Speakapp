@@ -70,7 +70,7 @@ Nhấn **Save**.
 
 #### 5.1.5.2. Tạo Lambda Layer trên Windows
 
-Dùng Lambda Layer để cập nhật code trực tiếp trên Lambda Console mà không cần đóng gói lại thư viện mỗi lần.
+Thư viện phụ thuộc được đóng gói trong Lambda Layer, tách biệt với mã nguồn của function.
 
 ##### Bước 1: Tạo thư mục
 

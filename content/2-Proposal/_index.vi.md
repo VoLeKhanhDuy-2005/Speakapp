@@ -166,6 +166,36 @@ Hệ thống triển khai tại Asia Pacific (Tokyo – `ap-northeast-1`) để 
 | Amazon SNS                      | Thông báo             | Gửi email cảnh báo sự cố và ngân sách                                             |
 | AWS Budgets                     | Quản trị chi phí      | Theo dõi chi phí và cảnh báo khi vượt ngưỡng                                      |
 
+#### 3.3 Thiết kế cơ sở dữ liệu
+
+AI SpeakApp không sử dụng máy chủ cơ sở dữ liệu tự quản trị. Dữ liệu nghiệp vụ được lưu trên Amazon DynamoDB (cơ sở dữ liệu NoSQL được quản lý hoàn toàn), còn bản ghi âm được lưu trên Amazon S3. Toàn bộ tài nguyên đặt tại Region Asia Pacific (Tokyo – `ap-northeast-1`) phù hợp với kiến trúc serverless của hệ thống.
+
+**Bảng 3.2. Thành phần lưu trữ của hệ thống**
+
+| Thành phần | Khóa chính | Vai trò | Thuộc tính chính |
+| --- | --- | --- | --- |
+| DynamoDB – `Topics` | `topicId` | Danh mục chủ đề hội thoại và kịch bản nhập vai | `title`, `level` (CEFR), `role`, `systemPrompt`, `active` |
+| DynamoDB – `VoiceSessions` | `pk`, `sk` | Phiên thoại, khóa phiên đang hoạt động, hạn mức theo ngày, cấu hình hệ thống và vị trí phiên đồng thời | `status`, `startedAtEpoch`, `expiresAt`, `leaseExpiresAt`, `slotId`, `secondsUsed`, `sessionCount`, `reservedSeconds`, `voice_enabled`, `globalLimit` |
+| DynamoDB – `Transcripts` | `userId`, `sessionId` | Bản ghi chữ của từng buổi nói và trạng thái phân tích | `turns`, `transcriptHash`, `analysisStatus`, `mistakeCount` |
+| DynamoDB – `Mistakes` | `userId`, `mistakeId` | Lịch sử lỗi sai của từng người dùng | `sessionId`, `category`, `original`, `correction`, `explanation` |
+| Amazon S3 (Audio) | `audio/{userId}/{sessionId}.webm` | Bản ghi âm của người học | Bucket private, mã hóa SSE-S3, tối đa 10 MB/tệp |
+
+Các điểm thiết kế chính:
+
+- **Định danh người dùng:** `userId` là giá trị `sub` (UUID) trong JWT do Amazon Cognito cấp. Lambda (API) chỉ lấy định danh từ token đã xác thực, không tin `userId` do máy khách gửi, nên mỗi người dùng chỉ truy cập được dữ liệu của mình.
+- **Bảng `VoiceSessions` dùng thiết kế một bảng cho nhiều loại mục (Single-Table Design):** các loại mục được phân biệt bằng khóa sắp xếp `sk`:
+  - `USER#{userId}` / `SESSION#{sessionId}`: thông tin một phiên, với `status` thuộc `ALLOCATING`, `ACTIVE`, `COMPLETED`, `CANCELLED`, `EXPIRED`, `ERROR`.
+  - `USER#{userId}` / `LOCK#ACTIVE`: khóa bảo đảm mỗi người dùng chỉ có một phiên đang hoạt động.
+  - `USER#{userId}` / `DAY#{yyyy-mm-dd}`: bộ đếm hạn mức theo ngày (múi giờ Asia/Ho_Chi_Minh).
+  - `SYSTEM` / `CONFIG`: công tắc `voice_enabled` và `globalLimit` (giá trị khởi tạo 20).
+  - `SYSTEM` / `SLOT#{01..N}`: vị trí cho phép phiên thoại chạy đồng thời.
+- **Hạn mức sử dụng:** mỗi phiên tối đa 420 giây, mỗi người dùng tối đa 5 phiên/ngày, toàn hệ thống tối đa 20 phiên đồng thời. Giới hạn này khớp hạn mức 20 phiên stream hai chiều của Amazon Bedrock. Các mục khóa và vị trí có thuộc tính `ttlDeleteAfter` (hết hạn cộng 24 giờ) phục vụ cơ chế TTL.
+- **Bảo toàn tính nhất quán bằng giao dịch có điều kiện:** DynamoDB không có khóa ngoại, nên việc bắt đầu phiên dùng một giao dịch `TransactWriteItems` gồm năm thao tác: kiểm tra `SYSTEM/CONFIG`, tạo `SESSION`, tạo `LOCK#ACTIVE`, tăng bộ đếm `DAY` và chiếm một `SLOT`. Nếu một điều kiện không thỏa, toàn bộ giao dịch bị hủy. Mã phiên chính là `clientRequestId` (UUID v4) do máy khách sinh, nên gửi lại cùng yêu cầu không tạo thêm phiên.
+- **Bảng `Transcripts`:** mỗi buổi nói là một mục chứa danh sách lượt thoại (`USER` hoặc `AI`), tối đa 100 lượt, mỗi lượt không quá 2.000 ký tự. Trường `analysisStatus` nhận các giá trị `PENDING`, `QUEUED`, `ENQUEUE_FAILED`, `ANALYZED`, `NOT_APPLICABLE`, giúp theo dõi và đưa lại hàng đợi các bản ghi chưa phân tích.
+- **Bảng `Mistakes`:** khóa sắp xếp `mistakeId` có dạng `SESSION#{sessionId}#MISTAKE#0001` (số thứ tự đệm đủ bốn chữ số), cho phép truy vấn toàn bộ lỗi của người dùng hoặc lọc lỗi của một phiên theo tiền tố khóa. Mỗi lần phân tích được giới hạn tối đa 10 lỗi; kết quả vượt giới hạn bị từ chối. Đầu ra của mô hình được xem là dữ liệu chưa đáng tin cậy và được kiểm tra cấu trúc JSON: các trường `category`, `original`, `correction`, `explanation` bắt buộc là chuỗi dài từ 1 đến 1.000 ký tự, đồng thời loại các lỗi chỉ khác nhau về hoa thường hoặc dấu câu. Khóa được xác định trước kết hợp ghi có điều kiện khi bản ghi chưa tồn tại giúp thao tác ghi lặp lại, khi SQS gửi thông điệp nhiều lần, không tạo bản ghi trùng.
+- **Lưu trữ âm thanh:** bucket `speakapp-audio-utehihihaha` ở chế độ private, chặn truy cập công khai, CORS chỉ cho phép domain CloudFront. Tệp chỉ được tải lên khi phiên đã hoàn tất, thông qua Presigned URL hiệu lực 120 giây. Vòng đời `expire-audio-30d` tự động xóa tệp sau 30 ngày.
+- **Truy cập dữ liệu:** danh sách chủ đề dùng Scan có lọc (bảng nhỏ, ít thay đổi); lịch sử phiên và lỗi dùng Query theo khóa phân vùng và tiền tố khóa sắp xếp; các thao tác kiểm tra điều kiện dùng đọc nhất quán mạnh (`ConsistentRead`).
+
 #### 3.4 Luồng xử lý chi tiết
 
 Luồng request End-to-End gồm 13 bước:

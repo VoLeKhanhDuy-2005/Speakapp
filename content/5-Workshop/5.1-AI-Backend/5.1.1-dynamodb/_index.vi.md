@@ -60,6 +60,21 @@ Thực hiện tương tự cho 3 bảng còn lại theo thông số bên dưới
 
 ![Cấu hình bảng Mistakes](/images/5-Workshop/5.1-AI-Backend/5.1.1-dynamodb/07-cau-hinh-mistakes.png)
 
+##### Bước 6: Bật TTL cho bảng VoiceSessions
+
+Chọn bảng **VoiceSessions**.
+
+![Chọn bảng VoiceSessions](/images/5-Workshop/5.1-AI-Backend/5.1.1-dynamodb/07-mo-voicesessions.png)
+
+Vào tab **Settings** → mục **Time to Live (TTL)** → nhấn **Turn on**.
+
+![Mở cấu hình TTL trên bảng VoiceSessions](/images/5-Workshop/5.1-AI-Backend/5.1.1-dynamodb/07a-mo-ttl-voicesessions.png)
+
+(1) Nhập TTL attribute name: ttlDeleteAfter.  
+(2) Nhấn **Turn on TTL** để DynamoDB tự động dọn các bản ghi khóa và slot cũ sau 24 giờ hết hạn.
+
+![Bật TTL với thuộc tính ttlDeleteAfter](/images/5-Workshop/5.1-AI-Backend/5.1.1-dynamodb/07b-bat-ttl-voicesessions.png)
+
 #### 5.1.1.2. Seed 3 Topics và tạo item cấu hình SYSTEM/CONFIG
 
 **Mục đích:** Nạp 3 chủ đề mẫu (travel, daily, job-interview) và item cấu hình bật tính năng thoại (voice_enabled, globalLimit).

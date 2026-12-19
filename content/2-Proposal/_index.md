@@ -166,6 +166,36 @@ The system is deployed in Asia Pacific (Tokyo – `ap-northeast-1`) to serve use
 | Amazon SNS                      | Notifications              | Sends incident and budget alert emails                                                    |
 | AWS Budgets                     | Cost management            | Tracks spending and alerts when thresholds are exceeded                                   |
 
+#### 3.3 Database Design
+
+AI SpeakApp does not use self-managed database servers. Operational data is stored in Amazon DynamoDB (a fully managed NoSQL database), while audio recordings are stored in Amazon S3. All resources are deployed in the Asia Pacific (Tokyo - `ap-northeast-1`) Region, matching the system's serverless architecture.
+
+**Table 3.2. System Storage Components**
+
+| Component | Primary key | Role | Key attributes |
+| --- | --- | --- | --- |
+| DynamoDB – `Topics` | `topicId` | Conversation topic catalog and role-play prompts | `title`, `level` (CEFR), `role`, `systemPrompt`, `active` |
+| DynamoDB – `VoiceSessions` | `pk`, `sk` | Voice sessions, active session locks, daily quotas, system configuration, and concurrency slots | `status`, `startedAtEpoch`, `expiresAt`, `leaseExpiresAt`, `slotId`, `secondsUsed`, `sessionCount`, `reservedSeconds`, `voice_enabled`, `globalLimit` |
+| DynamoDB – `Transcripts` | `userId`, `sessionId` | Transcript of each speaking session and analysis status | `turns`, `transcriptHash`, `analysisStatus`, `mistakeCount` |
+| DynamoDB – `Mistakes` | `userId`, `mistakeId` | Per-user mistake history | `sessionId`, `category`, `original`, `correction`, `explanation` |
+| Amazon S3 (Audio) | `audio/{userId}/{sessionId}.webm` | Learner audio recordings | Private bucket, SSE-S3 encryption, maximum 10 MB/file |
+
+Key design highlights:
+
+- **User identity:** `userId` is the `sub` (UUID) claim in the JWT issued by Amazon Cognito. Lambda (API) extracts the identity only from the verified token and never trusts a client-supplied `userId`, ensuring each user can access only their own data.
+- **Single-Table Design for `VoiceSessions`:** item types are distinguished by the sort key `sk`:
+  - `USER#{userId}` / `SESSION#{sessionId}`: session details, with `status` in `ALLOCATING`, `ACTIVE`, `COMPLETED`, `CANCELLED`, `EXPIRED`, or `ERROR`.
+  - `USER#{userId}` / `LOCK#ACTIVE`: lock ensuring each user has at most one active session.
+  - `USER#{userId}` / `DAY#{yyyy-mm-dd}`: daily usage quota counter (Asia/Ho_Chi_Minh timezone).
+  - `SYSTEM` / `CONFIG`: `voice_enabled` flag and `globalLimit` (initial value 20).
+  - `SYSTEM` / `SLOT#{01..N}`: slot permitting concurrent voice sessions.
+- **Usage quotas:** up to 420 seconds per session, up to 5 sessions/day per user, and up to 20 concurrent sessions system-wide. This limit aligns with Amazon Bedrock's 20-concurrent bidirectional streaming session quota. Lock and slot items include a `ttlDeleteAfter` attribute (expiration plus 24 hours) for TTL cleanup.
+- **Consistency via conditional transactions:** DynamoDB has no foreign keys, so starting a session uses a single `TransactWriteItems` transaction with five operations: checking `SYSTEM/CONFIG`, creating `SESSION`, creating `LOCK#ACTIVE`, incrementing the `DAY` counter, and claiming a `SLOT`. If any condition fails, the entire transaction is rolled back. The session ID is the client-generated `clientRequestId` (UUID v4), so retrying the same request does not create duplicate sessions.
+- **`Transcripts` table:** each speaking session is one item containing a list of turns (`USER` or `AI`), up to 100 turns and 2,000 characters per turn. The `analysisStatus` field takes `PENDING`, `QUEUED`, `ENQUEUE_FAILED`, `ANALYZED`, or `NOT_APPLICABLE`, helping track and re-queue unanalyzed transcripts.
+- **`Mistakes` table:** the sort key `mistakeId` has the format `SESSION#{sessionId}#MISTAKE#0001` (zero-padded to four digits), enabling queries for all mistakes of a user or filtering mistakes of a single session by key prefix. Each analysis is capped at 10 mistakes; results exceeding the limit are rejected. Model output is treated as untrusted data and validated against a JSON schema: `category`, `original`, `correction`, and `explanation` must be strings of 1 to 1,000 characters, and entries differing only in letter case or punctuation are filtered out. Pre-determined keys combined with conditional writes when the record does not already exist ensure that repeated writes from SQS redeliveries do not create duplicate records.
+- **Audio storage:** the `speakapp-audio-utehihihaha` bucket is private with public access blocked and CORS restricted to the CloudFront domain. Files are uploaded only after the session is completed, via a 120-second Presigned URL. The `expire-audio-30d` lifecycle rule automatically deletes files after 30 days.
+- **Data access patterns:** the topic list uses a filtered Scan (small, infrequently changing table); session history and mistakes use Query by partition key and sort-key prefix; condition checks use strongly consistent reads (`ConsistentRead`).
+
 #### 3.4 Detailed Processing Flow
 
 The end-to-end request flow consists of 13 steps:

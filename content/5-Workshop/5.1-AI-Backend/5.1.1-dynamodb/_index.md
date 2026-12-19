@@ -60,6 +60,21 @@ Repeat the same process for the remaining 3 tables with the settings below:
 
 ![Configure Mistakes table](/images/5-Workshop/5.1-AI-Backend/5.1.1-dynamodb/07-cau-hinh-mistakes.png)
 
+##### Step 6: Enable TTL on the VoiceSessions table
+
+Select the **VoiceSessions** table.
+
+![Select the VoiceSessions table](/images/5-Workshop/5.1-AI-Backend/5.1.1-dynamodb/07-mo-voicesessions.png)
+
+Go to the **Settings** tab → **Time to Live (TTL)** → click **Turn on**.
+
+![Open TTL settings on the VoiceSessions table](/images/5-Workshop/5.1-AI-Backend/5.1.1-dynamodb/07a-mo-ttl-voicesessions.png)
+
+(1) Enter TTL attribute name: ttlDeleteAfter.  
+(2) Click **Turn on TTL** so DynamoDB automatically cleans up expired lock and slot items after 24 hours.
+
+![Enable TTL with ttlDeleteAfter attribute](/images/5-Workshop/5.1-AI-Backend/5.1.1-dynamodb/07b-bat-ttl-voicesessions.png)
+
 #### 5.1.1.2. Seed 3 Topics and create the SYSTEM/CONFIG item
 
 **Purpose:** Insert 3 sample topics (travel, daily, job-interview) and the configuration item that enables voice features (voice_enabled, globalLimit).
