@@ -175,8 +175,13 @@ Role name: speakapp-lambda-worker-role, nhấn Create role.
       "Action": ["dynamodb:GetItem", "dynamodb:PutItem",
                  "dynamodb:UpdateItem", "dynamodb:Query"],
       "Resource": [
-        "arn:aws:dynamodb:ap-northeast-1:<ACCOUNT_ID>:table/speakapp-*",
-        "arn:aws:dynamodb:ap-northeast-1:<ACCOUNT_ID>:table/speakapp-*/index/*" ] }
+        "arn:aws:dynamodb:ap-northeast-1:<ACCOUNT_ID>:table/Mistakes",
+        "arn:aws:dynamodb:ap-northeast-1:<ACCOUNT_ID>:table/Mistakes/index/*",
+        "arn:aws:dynamodb:ap-northeast-1:<ACCOUNT_ID>:table/Transcripts",
+        "arn:aws:dynamodb:ap-northeast-1:<ACCOUNT_ID>:table/Transcripts/index/*",
+        "arn:aws:dynamodb:ap-northeast-1:<ACCOUNT_ID>:table/Topics",
+        "arn:aws:dynamodb:ap-northeast-1:<ACCOUNT_ID>:table/Topics/index/*",
+        "arn:aws:dynamodb:ap-northeast-1:<ACCOUNT_ID>:table/VoiceSessions" ] }
   ]
 }
 ```
