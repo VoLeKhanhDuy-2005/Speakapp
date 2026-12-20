@@ -67,3 +67,37 @@ Copy the **Distribution domain name** (for example, d2x7zn5ucdcfbu.cloudfront.ne
 
 Creation result:
 ![Evidence: User pool created](/images/5-Workshop/5.1-AI-Backend/5.1.2-cognito/08-user-pool-da-tao.png)
+
+#### 5.1.2.3. Configure Sign-out URL and OIDC scopes
+
+##### Step 1: Open Login pages configuration
+
+(1) Select **App clients**.  
+(2) Select the speakapp app client.
+
+![Select speakapp app client](/images/5-Workshop/5.1-AI-Backend/5.1.2-cognito/08a-chon-app-client.png)
+
+(1) Select the **Login pages** tab.  
+(2) Click **Edit** under **Managed login pages configuration**.
+
+![Open Login pages configuration](/images/5-Workshop/5.1-AI-Backend/5.1.2-cognito/09-login-pages-edit.png)
+
+##### Step 2: Add Allowed sign-out URLs
+
+Under **Allowed sign-out URLs - optional**:  
+(1) Click **Add another URL**.  
+(2) Enter https://<Your Distribution domain name> (for example, https://d2x7zn5ucdcfbu.cloudfront.net).
+
+![Add Allowed sign-out URL](/images/5-Workshop/5.1-AI-Backend/5.1.2-cognito/10-sign-out-url.png)
+
+##### Step 3: Enable OIDC scopes and save
+
+Under **OpenID Connect scopes**:  
+(1) Open the **Select OIDC scopes** dropdown.  
+(2) Check **Profile** (keeping **OpenID**, **Email**, and **Phone** selected).
+
+![Select OpenID Connect scopes](/images/5-Workshop/5.1-AI-Backend/5.1.2-cognito/11-oidc-scopes.png)
+
+Click **Save changes**.
+
+![Save Login pages configuration](/images/5-Workshop/5.1-AI-Backend/5.1.2-cognito/12-save-changes.png)

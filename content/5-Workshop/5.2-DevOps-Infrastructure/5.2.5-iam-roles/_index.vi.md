@@ -79,7 +79,8 @@ Role name: speakapp-lambda-api-role. Kiểm tra rồi nhấn Create role.
   "Statement": [
     { "Sid": "DynamoDBAccess", "Effect": "Allow",
       "Action": ["dynamodb:GetItem", "dynamodb:PutItem",
-                 "dynamodb:UpdateItem", "dynamodb:Query", "dynamodb:Scan"],
+                 "dynamodb:UpdateItem", "dynamodb:ConditionCheckItem",
+                 "dynamodb:Query", "dynamodb:Scan"],
       "Resource": [
         "arn:aws:dynamodb:ap-northeast-1:<ACCOUNT_ID>:table/speakapp-*",
         "arn:aws:dynamodb:ap-northeast-1:<ACCOUNT_ID>:table/speakapp-*/index/*" ] },
@@ -275,7 +276,7 @@ Chưa gắn policy ở bước này, nhấn Create role.
   "Statement": [
     { "Sid": "DynamoDBAccess", "Effect": "Allow",
       "Action": ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem",
-                 "dynamodb:Query", "dynamodb:Scan"],
+                 "dynamodb:ConditionCheckItem", "dynamodb:Query", "dynamodb:Scan"],
       "Resource": [
         "arn:aws:dynamodb:ap-northeast-1:<ACCOUNT_ID>:table/speakapp-*",
         "arn:aws:dynamodb:ap-northeast-1:<ACCOUNT_ID>:table/speakapp-*/index/*" ] },

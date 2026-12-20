@@ -67,3 +67,37 @@ Sao chép **Distribution domain name** (ví dụ d2x7zn5ucdcfbu.cloudfront.net).
 
 Kết quả tạo thành công
 ![Minh chứng: User pool đã tạo](/images/5-Workshop/5.1-AI-Backend/5.1.2-cognito/08-user-pool-da-tao.png)
+
+#### 5.1.2.3. Cấu hình Sign-out URL và OIDC scopes
+
+##### Bước 1: Mở cấu hình Login pages
+
+(1) Chọn **App clients**.  
+(2) Chọn app client speakapp.
+
+![Chọn app client speakapp](/images/5-Workshop/5.1-AI-Backend/5.1.2-cognito/08a-chon-app-client.png)
+
+(1) Chọn tab **Login pages**.  
+(2) Nhấn **Edit** tại mục **Managed login pages configuration**.
+
+![Mở chỉnh sửa Login pages](/images/5-Workshop/5.1-AI-Backend/5.1.2-cognito/09-login-pages-edit.png)
+
+##### Bước 2: Thêm Allowed sign-out URLs
+
+Tại mục **Allowed sign-out URLs - optional**:  
+(1) Nhấn **Add another URL**.  
+(2) Nhập https://<Distribution domain name của bạn> (ví dụ https://d2x7zn5ucdcfbu.cloudfront.net).
+
+![Thêm Allowed sign-out URL](/images/5-Workshop/5.1-AI-Backend/5.1.2-cognito/10-sign-out-url.png)
+
+##### Bước 3: Bật OIDC scopes và lưu
+
+Tại mục **OpenID Connect scopes**:  
+(1) Mở danh sách **Select OIDC scopes**.  
+(2) Tích chọn thêm **Profile** (giữ nguyên **OpenID**, **Email**, **Phone**).
+
+![Chọn OpenID Connect scopes](/images/5-Workshop/5.1-AI-Backend/5.1.2-cognito/11-oidc-scopes.png)
+
+Nhấn **Save changes**.
+
+![Lưu cấu hình Login pages](/images/5-Workshop/5.1-AI-Backend/5.1.2-cognito/12-save-changes.png)
