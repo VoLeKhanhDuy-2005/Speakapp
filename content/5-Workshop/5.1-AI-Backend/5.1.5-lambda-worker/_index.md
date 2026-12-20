@@ -60,7 +60,7 @@ Click **Dismiss**.
 
 ![General configuration](/images/5-Workshop/5.1-AI-Backend/5.1.5-lambda-worker/07-general-configuration.png)
 
-Enter Memory **256 MB**.
+Enter Memory **256 MB** and Timeout **30 seconds**.
 
 ![256 MB Memory](/images/5-Workshop/5.1-AI-Backend/5.1.5-lambda-worker/08-memory.png)
 

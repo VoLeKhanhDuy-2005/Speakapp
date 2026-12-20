@@ -60,7 +60,7 @@ Nhấn **Dismiss**.
 
 ![General configuration](/images/5-Workshop/5.1-AI-Backend/5.1.5-lambda-worker/07-general-configuration.png)
 
-Nhập Memory **256 MB**.
+Nhập Memory **256 MB** và Timeout **30 giây**.
 
 ![Memory 256 MB](/images/5-Workshop/5.1-AI-Backend/5.1.5-lambda-worker/08-memory.png)
 
