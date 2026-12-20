@@ -10,13 +10,13 @@ Once the infrastructure is ready, the web interface (frontend) is bundled into s
 
 #### 5.2.9.1. Create the Production Environment Configuration File
 
-**Purpose:** The frontend needs Cognito details (User Pool, Client, Domain) and the API address when building for production. These values are declared in `.env.production`. Values such as `<USER_POOL_ID>` are provided by Member 1.
+**Purpose:** The frontend needs Cognito details (User Pool, Client, Domain) and the API address when building for production. These values are declared in .env.production. Values such as &lt;USER_POOL_ID&gt; are provided by Member 1.
 
-##### Step 1: Create `.env.production`
+##### Step 1: Create .env.production
 
-In the project's `frontend` folder:  
+In the project's frontend folder:  
 (1) Click the New File icon.  
-(2) Name the file `.env.production` and enter the environment variables shown below. `VITE_API_BASE_URL` is left empty because `/api/*` requests go through the same CloudFront domain.
+(2) Name the file .env.production and enter the environment variables shown below. VITE_API_BASE_URL is left empty because /api/\* requests go through the same CloudFront domain.
 
 ![Create .env.production file](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.9-deploy/01-tao-file-env-production.png)
 
@@ -32,7 +32,7 @@ VITE_VOICE_GATEWAY_OVERRIDE=
 
 #### 5.2.9.2. Create a CloudFront Function for SPA Routing
 
-**Purpose:** An SPA has routes that do not exist as files in S3. This function runs at the edge and rewrites paths without a file extension to `/index.html` so the application's router can handle them. The function is attached only to the default behavior, so it does not affect `/api/*` requests.
+**Purpose:** An SPA has routes that do not exist as files in S3. This function runs at the edge and rewrites paths without a file extension to /index.html so the application's router can handle them. The function is attached only to the default behavior, so it does not affect /api/\* requests.
 
 ##### Step 1: Open CloudFront
 
@@ -114,17 +114,17 @@ Under Function associations:
 
 #### 5.2.9.4. Build the Frontend
 
-**Purpose:** Install dependencies and bundle the application into static files in the `dist` directory, which will be uploaded to S3.
+**Purpose:** Install dependencies and bundle the application into static files in the dist directory, which will be uploaded to S3.
 
 ##### Step 1: Install Dependencies
 
-In the `frontend` directory, run `npm ci`.
+In the frontend directory, run npm ci.
 
 ![Evidence: Run npm ci](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.9-deploy/10-chay-npm-ci.png)
 
 ##### Step 2: Build the Application
 
-Run `npm run build`. The output is generated in the `dist` directory (including `index.html` and the `assets` folder).
+Run npm run build. The output is generated in the dist directory (including index.html and the assets folder).
 
 ![Evidence: Run npm run build](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.9-deploy/11-chay-npm-run-build.png)
 
@@ -132,17 +132,17 @@ Run `npm run build`. The output is generated in the `dist` directory (including 
 
 #### 5.2.9.5. Install and Configure AWS CLI
 
-**Purpose:** The deployment script uses the AWS CLI to upload files to S3 and invalidate the CloudFront cache, so the machine needs the AWS CLI installed and configured with the access key of the `nguoi2-devops` IAM user. Access keys and secrets are confidential; do not include them in reports or source code repositories.
+**Purpose:** The deployment script uses the AWS CLI to upload files to S3 and invalidate the CloudFront cache, so the machine needs the AWS CLI installed and configured with the access key of the nguoi2-devops IAM user. Access keys and secrets are confidential; do not include them in reports or source code repositories.
 
 ##### Step 1: Install AWS CLI
 
-Run `winget install Amazon.AWSCLI`.
+Run winget install Amazon.AWSCLI.
 
 ![Evidence: Install AWS CLI with winget](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.9-deploy/13-cai-aws-cli-bang-winget.png)
 
 ##### Step 2: Open the Create Access Key Page
 
-(1) Go to IAM → IAM users and open the `nguoi2-devops` user.  
+(1) Go to IAM → IAM users and open the nguoi2-devops user.  
 (2) Select IAM users.  
 (3) Click Create access key.
 
@@ -171,23 +171,23 @@ Leave Description tag blank and click Create access key.
 
 ##### Step 6: Configure AWS CLI
 
-Run `aws configure`, enter the Access Key ID, Secret Access Key, Default region name `ap-northeast-1`, and Default output format `json`.
+Run aws configure, enter the Access Key ID, Secret Access Key, Default region name ap-northeast-1, and Default output format json.
 
 ![Evidence: Configure AWS CLI](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.9-deploy/18-cau-hinh-aws-cli.png)
 
 #### 5.2.9.6. Run the Deployment Script
 
-**Purpose:** The `deploy.ps1` script automates the entire process: building, uploading files to S3, and invalidating the CloudFront cache. As a result, each UI update takes a single command.
+**Purpose:** The deploy.ps1 script automates the entire process: building, uploading files to S3, and invalidating the CloudFront cache. As a result, each UI update takes a single command.
 
 ##### Step 1: Run the Script
 
-Set the `BUCKET` and `DISTRIBUTION_ID` environment variables, allow script execution in the current session, and run `deploy.ps1`. The script performs:
+Set the BUCKET and DISTRIBUTION_ID environment variables, allow script execution in the current session, and run deploy.ps1. The script performs:
 
-- Verifies the `BUCKET`, `DISTRIBUTION_ID` variables and the active AWS identity.
-- Installs dependencies, type-checks, and builds in the `frontend` directory.
-- Syncs the `assets` folder to S3 with long-term caching (max-age of 1 year, immutable).
-- Syncs the remaining files with `no-cache` cache-control and deletes obsolete files (`--delete`).
-- Creates an invalidation for `/index.html`, `/worklets/*`, and `/` so CloudFront serves the latest version.
+- Verifies the BUCKET, DISTRIBUTION_ID variables and the active AWS identity.
+- Installs dependencies, type-checks, and builds in the frontend directory.
+- Syncs the assets folder to S3 with long-term caching (max-age of 1 year, immutable).
+- Syncs the remaining files with no-cache cache-control and deletes obsolete files (--delete).
+- Creates an invalidation for /index.html, /worklets/\*, and / so CloudFront serves the latest version.
 
 ![Evidence: deploy.ps1 script and run command](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.9-deploy/19-script-deploy-ps1-va-lenh-chay.png)
 
@@ -220,6 +220,6 @@ Write-Host "Xong."
 
 ##### Step 2: Verify the Result
 
-Open the `speakapp-webui-utehihihaha` bucket in S3 and confirm the UI files have been uploaded: the `assets` and `worklets` folders, `favicon.svg`, `hero-robot.jpg`, `icons.svg`, and `index.html`.
+Open the speakapp-webui-utehihihaha bucket in S3 and confirm the UI files have been uploaded: the assets and worklets folders, favicon.svg, hero-robot.jpg, icons.svg, and index.html.
 
 ![Evidence: Web UI bucket contents after deployment](/images/5-Workshop/5.2-DevOps-Infrastructure/5.2.9-deploy/20-noi-dung-bucket-web-ui-sau-khi-trien-khai.png)

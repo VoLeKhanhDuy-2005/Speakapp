@@ -10,7 +10,7 @@ Sau khi hạ tầng sẵn sàng, giao diện web (frontend) được đóng gói
 
 #### 5.2.9.1. Tạo file cấu hình môi trường production
 
-**Mục đích:** Frontend cần biết thông tin Cognito (User Pool, Client, Domain) và địa chỉ API khi build bản production. Các giá trị này được khai báo trong file .env.production. Các giá trị dạng `<USER_POOL_ID>` do Người 1 cung cấp.
+**Mục đích:** Frontend cần biết thông tin Cognito (User Pool, Client, Domain) và địa chỉ API khi build bản production. Các giá trị này được khai báo trong file .env.production. Các giá trị dạng &lt;USER_POOL_ID&gt; do Người 1 cung cấp.
 
 ##### Bước 1: Tạo file .env.production
 
