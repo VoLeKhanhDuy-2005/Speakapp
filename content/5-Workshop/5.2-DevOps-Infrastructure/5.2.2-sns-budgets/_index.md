@@ -157,7 +157,7 @@ Click Create budget.
 ##### Step 4: Configure the Budget
 
 (1) Budget name: speakapp-monthly-budget.  
-(2) Amount: 80.00 USD (set slightly above the team's estimated cost of about 67 USD/month to avoid false alerts).  
+(2) Amount: 80.00 USD (set slightly above the team's estimated cost of about 76.50 USD/month to avoid false alerts).  
 (3) Email recipients: both team members' emails.  
 (4) Click Create budget.  
 This template alerts when actual cost reaches 85% and 100%, or when forecasted cost reaches 100%. Emails are sent directly by Budgets to the recipients.

@@ -157,7 +157,7 @@ Nhấn Create budget.
 ##### Bước 4: Khai báo ngân sách
 
 (1) Budget name: speakapp-monthly-budget.  
-(2) Số tiền: 80.00 USD. (đặt mức cao hơn chi phí dự tính khoảng 67 USD/tháng của nhóm để tránh cảnh báo giả)  
+(2) Số tiền: 80.00 USD. (đặt mức cao hơn chi phí dự tính khoảng 76,50 USD/tháng của nhóm để tránh cảnh báo giả)  
 (3) Email recipients: email hai thành viên.  
 (4) Nhấn Create budget.  
 Mẫu này cảnh báo khi chi phí thực tế đạt 85% và 100%, hoặc chi phí dự báo đạt 100%. Email được Budgets gửi trực tiếp đến người nhận.
